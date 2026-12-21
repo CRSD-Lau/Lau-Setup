@@ -102,9 +102,11 @@ public static class Tests {
     static void Pump(Task task){var until=DateTime.UtcNow.AddSeconds(90);while(!task.IsCompleted&&DateTime.UtcNow<until){Application.DoEvents();Thread.Sleep(10);}Check(task.IsCompleted,"UI task timed out");task.GetAwaiter().GetResult();}
     static void Idle(SetupForm form){var until=DateTime.UtcNow.AddSeconds(90);while((bool)Field(form,"busy")&&DateTime.UtcNow<until){Application.DoEvents();Thread.Sleep(10);}Check(!(bool)Field(form,"busy"),"UI operation timed out");Application.DoEvents();}
     [STAThread] public static int Main(string[] args){
+        if(args.Length==1&&args[0]=="--diagnostics"){DiagnosticsTests.Run();return 0;}
         if(args.Length==1&&args[0]=="--hold"){Thread.Sleep(20000);return 0;}
         work=Path.GetFullPath(args[0]);realExe=Path.GetFullPath(args[1]);Directory.CreateDirectory(work);
         try {
+            Test("Privacy-safe failure diagnostics",()=>DiagnosticsTests.Run());
             Application.EnableVisualStyles();Application.SetCompatibleTextRenderingDefault(false);
             Test("Interface locale resolution, persistence and live switching",()=>LocalizationTests.Run(work));
             Ui.Initialize("en-US",false);
