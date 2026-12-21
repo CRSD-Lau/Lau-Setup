@@ -174,12 +174,53 @@ public static class Tests {
             var inspected=Client.Inspect(f.Root,f.Catalog);Check(inspected.Locale=="deDE"&&inspected.Hd,"UI model companion not selected");f.Original();
         });
     }
+    static Fixture PathFixture(int rootLength) {
+        string saved=work;
+        try {
+            int padding=rootLength-saved.Length-34;
+            Check(padding>0,"Path fixture output directory must be shorter than "+(rootLength-34));
+            work=Path.Combine(saved,new string('p',padding));
+            var f=new Fixture();Check(f.Root.Length==rootLength,"Wrong fixture path length");return f;
+        } finally {work=saved;}
+    }
+    static void LongPathChecks() {
+        Test("Deep roots install disabled-file collisions and restore after every interrupted move",()=>{
+            for(int fail=-1;fail<12;fail++) {
+                var f=PathFixture(137);
+                foreach(var rel in new[]{@"Data\patch-s.mpq.disabled",@"Data\enUS\patch-enUS-S.MPQ.disabled"})Put(Path.Combine(f.Root,rel),"OLDER "+rel);
+                f.Before=f.Snapshot();var plan=f.Plan(false);Check(plan.Operations.Count==12,"Expected twelve operations");
+                var tx=f.Tx();int stop=fail;tx.AfterMove=n=>{if(n==stop)throw new IOException("deep interruption");};
+                if(fail<0){string record=tx.Install(plan,f.Files,CancellationToken.None);Check(Path.GetFileName(Path.GetDirectoryName(record)).Length==32,"New transaction name is not compact");f.Installed(plan);var restore=f.Tx();restore.AfterRestore=n=>{if(n==4)throw new IOException("deep restore interruption");};Fails(()=>restore.Restore(record),"deep restore interruption");Check(Transaction.Pending(f.Root)==record,"Deep interrupted restore not discoverable");f.Tx().Restore(record);}
+                else Fails(()=>tx.Install(plan,f.Files,CancellationToken.None),"deep interruption");
+                f.Original();Check(Transaction.Pending(f.Root)==null,"Deep-root rollback stranded a backup");
+            }
+        });
+        Test("Deep-root cancellation clears staging without masking cancellation",()=>{
+            var f=PathFixture(137);var plan=f.Plan(false);var cancel=new CancellationTokenSource();var tx=f.Tx();tx.Progress=n=>{if(n>0)cancel.Cancel();};
+            Fails(()=>tx.Install(plan,f.Files,cancel.Token),"OperationCanceledException");
+            Check(Transaction.Journals(f.Root).Length==1&&Transaction.Status(Transaction.Journals(f.Root)[0])=="ABORTED","Staging cancellation did not abort its record");
+            Check(!Directory.GetFiles(Transaction.StateRoot(f.Root),"*",SearchOption.AllDirectories).Any(p=>p.Contains("\\staged\\")),"Cancelled staging was retained");f.Original();Check(Transaction.Pending(f.Root)==null,"Cancellation stranded a backup");
+        });
+        Test("Excessive path budget is rejected before client or transaction changes",()=>{
+            var f=PathFixture(174);Fails(()=>f.Plan(false),"game-folder path is too long");f.Original();Check(!Directory.Exists(Transaction.StateRoot(f.Root)),"Planning created backup state");
+            var plan=new InstallPlan{Root=f.Root,Locale="enUS",Operations=new List<Operation>{new Operation{Relative=@"Data\patch-y.mpq"}}};
+            Fails(()=>f.Tx().Install(plan,f.Files,CancellationToken.None),"game-folder path is too long");f.Original();Check(!Directory.Exists(Transaction.StateRoot(f.Root)),"Install created backup state before preflight");
+        });
+        Test("Legacy long transaction names restore unchanged backup layout",()=>{
+            var f=new Fixture();string record=f.Tx().Install(f.Plan(false),f.Files,CancellationToken.None);
+            string previous=Path.GetDirectoryName(record),legacy=Path.Combine(Path.GetDirectoryName(previous),"20000101-000000-0000000-"+Guid.NewGuid().ToString("N"));
+            Directory.Move(previous,legacy);record=Path.Combine(legacy,"install.json");
+            Check(Transaction.Journals(f.Root).Contains(record),"Legacy transaction is undiscoverable");f.Tx().Restore(record);f.Original();
+        });
+    }
     [STAThread] public static int Main(string[] args){
         if(args.Length==1&&args[0]=="--diagnostics"){DiagnosticsTests.Run();return 0;}
         if(args.Length==1&&args[0]=="--hold"){Thread.Sleep(20000);return 0;}
         work=Path.GetFullPath(args[0]);realExe=Path.GetFullPath(args[1]);Directory.CreateDirectory(work);
         try {
             if(args.Length==3&&args[2]=="--client-locales"){ClientLocaleChecks();Console.WriteLine("ALL PASS "+passed);return 0;}
+            LongPathChecks();
+            if(args.Length==3&&args[2]=="--long-paths"){Console.WriteLine("ALL PASS "+passed);return 0;}
             Test("Privacy-safe failure diagnostics",()=>DiagnosticsTests.Run());
             ClientLocaleChecks();
             Application.EnableVisualStyles();Application.SetCompatibleTextRenderingDefault(false);

@@ -381,6 +381,7 @@ public sealed class InstallPlan {
             add(active,null);
         }
         foreach(var id in plan.Operations.Where(o=>o.AssetId!=null&&o.SourceRelative==null).Select(o=>o.AssetId).Distinct())plan.DownloadBytes=checked(plan.DownloadBytes+catalog.Get(id).Bytes);
+        Transaction.PreflightPaths(plan);
         return plan;
     }
 }
@@ -430,10 +431,12 @@ public sealed class Transaction {
     }
     public static string Pending(string root) { return Journals(root).FirstOrDefault(f=>new[]{"STAGING","COMMITTING","RESTORING","RECOVERY_REQUIRED"}.Contains(Status(f))); }
     public string Install(InstallPlan plan,Dictionary<string,string> assets,CancellationToken token) {
+        PreflightPaths(plan);
         using(var lease=ClientLease.Acquire(plan.Root))return InstallWithLease(plan,assets,token,lease);
     }
     public string InstallWithLease(InstallPlan plan,Dictionary<string,string> assets,CancellationToken token,ClientLease lease) {
         lease.Assert(plan.Root);
+        PreflightPaths(plan);
         guard(plan.Root);if(Pending(plan.Root)!=null)throw new IOException("An interrupted install needs restoring first. Click Restore previous install.");
         string state=StateRoot(plan.Root);Directory.CreateDirectory(state);
         {
@@ -457,7 +460,11 @@ public sealed class Transaction {
                 if(Directory.Exists(path))throw new IOException("An install destination is a directory: "+op.Relative);
                 if(op.Existed ? !Hash.Matches(path,op.OldHash,op.OldBytes) : File.Exists(path))throw new IOException("A game file changed after the install was prepared. Please choose the folder again.");
             }
-            string dir=SafePaths.Under(state,@"transactions\"+DateTime.UtcNow.ToString("yyyyMMdd-HHmmss-fffffff")+"-"+Guid.NewGuid().ToString("N"));Directory.CreateDirectory(dir);
+            string dir;
+            do { dir=SafePaths.Under(state,@"transactions\"+DateTime.UtcNow.ToString("yyyyMMdd-HHmmss-fffffff")+"-"+Guid.NewGuid().ToString("N").Substring(0,8)); }
+            while(Directory.Exists(dir)||File.Exists(dir));
+            CheckStoragePaths(plan.Root,plan.Locale,plan.Operations.Select(o=>new JournalEntry{Relative=o.Relative,ExtraPatch=o.ExtraPatch}),dir);
+            Directory.CreateDirectory(dir);
             var journal=new Journal{Root=plan.Root,Locale=plan.Locale,Edition=plan.Edition,ServerProfile=plan.ServerProfile,CreatedUtc=DateTime.UtcNow.ToString("o"),Status="STAGING",Files=new List<JournalEntry>()};
             string record=SafePaths.Under(dir,"install.json");
             foreach(var op in plan.Operations) {
@@ -532,6 +539,29 @@ public sealed class Transaction {
         }
         return j;
     }
+    const string LongPathMessage="The game-folder path is too long for safe backup and restore. Choose a shorter folder path before installing. Keep existing backups in place.";
+    public static void PreflightPaths(InstallPlan plan) {
+        if(plan.Operations.Count==0)return;
+        try {
+            string dir=SafePaths.Under(StateRoot(plan.Root),@"transactions\20000101-000000-0000000-00000000");
+            CheckStoragePaths(plan.Root,plan.Locale,plan.Operations.Select(o=>new JournalEntry{Relative=o.Relative,ExtraPatch=o.ExtraPatch}),dir);
+        } catch(PathTooLongException){throw new PathTooLongException(LongPathMessage);}
+    }
+    static void CheckStoragePaths(string root,string locale,IEnumerable<JournalEntry> entries,string dir) {
+        try {
+            // Include Json.Save's atomic temporary file and directory-creation limit.
+            CheckPathBudget(SafePaths.Under(dir,"install.json")+"."+new string('0',32)+".new");
+            foreach(var e in entries) {
+                CheckPathBudget(SafePaths.Target(root,e.Relative,locale,e.ExtraPatch));
+                CheckPathBudget(StoredPath(dir,"before",e.Relative));
+                CheckPathBudget(StoredPath(dir,"staged",e.Relative));
+            }
+        } catch(PathTooLongException){throw new PathTooLongException(LongPathMessage);}
+    }
+    static void CheckPathBudget(string path) {
+        if(path.Length>=260||Path.GetDirectoryName(path).Length>=248)throw new PathTooLongException(LongPathMessage);
+        SafePaths.Plain(path);
+    }
     static string StoredPath(string dir,string area,string relative){
         // Flatten only the new, explicitly managed addon files so nested library
         // names do not exceed Windows path limits inside transaction backups.
@@ -554,6 +584,7 @@ public sealed class Transaction {
     void RestoreInternal(string record) {
         var j=ReadBackup(record);string root=SafePaths.Root(j.Root);
         var dir=Path.GetDirectoryName(record);guard(root);
+        CheckStoragePaths(root,j.Locale,j.Files,dir);
         foreach(var e in j.Files) {
             CheckRestoreEntry(root,dir,j,e,j.Status=="INSTALLED");
         }

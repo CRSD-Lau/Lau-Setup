@@ -1,7 +1,7 @@
 # Server-specific visual follow-up
 
-Author: Neil Mitchell  
-Creator: Neil Mitchell  
+Author: Neil Mitchell
+Creator: Neil Mitchell
 Last Modified By: Neil Mitchell
 
 Reviewed against repository source and GitHub issue bodies, labels and comments
