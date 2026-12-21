@@ -58,6 +58,25 @@ public sealed class ReadableCheckBox:CheckBox {
         if(Enabled&&Focused&&ShowFocusCues)ControlPaint.DrawFocusRectangle(e.Graphics,bounds,text,background);
     }
 }
+public enum DiagnosticStage { Other, PrepareClient, PlanInstall, Install, Restore }
+public sealed class DiagnosticFailure {
+    public string Stage { get; private set; }
+    public string Category { get; private set; }
+    public string HResult { get; private set; }
+    public string WebStatus { get; private set; }
+    public DiagnosticFailure(Exception error,DiagnosticStage stage) {
+        Stage=stage==DiagnosticStage.PrepareClient?"prepare-client":stage==DiagnosticStage.PlanInstall?"plan-install":stage==DiagnosticStage.Install?"install":stage==DiagnosticStage.Restore?"restore":"other";
+        Category=error is System.Net.WebException?"network":error is UnauthorizedAccessException?"access-denied":error is IOException?"io":error is ArgumentException?"argument":error is InvalidOperationException?"invalid-operation":"other";
+        HResult=error==null?"unavailable":"0x"+unchecked((uint)error.HResult).ToString("X8",System.Globalization.CultureInfo.InvariantCulture);
+        WebStatus="not-applicable";
+        // Only enum status is retained. Never copy inner messages, Data, paths,
+        // request headers, URLs, response bodies or arbitrary exception types.
+        for(int depth=0;error!=null&&depth<8;depth++,error=error.InnerException) {
+            var web=error as System.Net.WebException;
+            if(web!=null) { WebStatus=Enum.IsDefined(typeof(System.Net.WebExceptionStatus),web.Status)?web.Status.ToString():"unknown";break; }
+        }
+    }
+}
 public static class SetupDiagnostics {
     public static string Redact(string message) {
         if(String.IsNullOrEmpty(message))return "Unknown error.";
@@ -66,7 +85,7 @@ public static class SetupDiagnostics {
         safe=Regex.Replace(safe,@"(?i)/(?:tmp|srv|var|opt|home|users|mnt|private|etc)/[^\r\n,;]+","[redacted path]");
         return Regex.Replace(safe,@"(?i)(?:WTF[\\/]Account|Users[\\/])[^\r\n,;]+","[redacted path]");
     }
-    public static string Build(Catalog catalog,ClientInfo client,bool spells,bool maps,bool executable,string error) {
+    public static string Build(Catalog catalog,ClientInfo client,bool spells,bool maps,bool executable,string error,DiagnosticFailure failure=null) {
         var report=new StringBuilder();
         report.AppendLine("Lau Setup diagnostics");
         report.AppendLine("Setup version: "+catalog.InstallerVersion);
@@ -74,6 +93,12 @@ public static class SetupDiagnostics {
         report.AppendLine("Client locale: "+(client==null?"not detected":client.Locale));
         report.AppendLine("Client model mode: "+(client==null?"not detected":client.Hd?"HD":"Original"));
         report.AppendLine("Selected options: standard Patch-Y with Consecration, New Spells="+spells+", Maps="+maps+", WoW.exe and loading screens="+executable);
+        if(failure!=null) {
+            report.AppendLine("Failure stage: "+failure.Stage);
+            report.AppendLine("Exception category: "+failure.Category);
+            report.AppendLine("HResult: "+failure.HResult);
+            report.AppendLine("WebException status: "+failure.WebStatus);
+        }
         report.AppendLine("Error: "+Redact(error));
         return report.ToString();
     }
@@ -128,7 +153,7 @@ public sealed class SetupForm:Form {
     TextBox folder;Label detected,download,status,baseDescription;CheckBox spells,maps,basePatch,executable;Button browse,install,restore,cancel,copyDiagnostics;ProgressBar progress;ComboBox language;
     FlowLayoutPanel[] pages;Label[] stepLabels;Label reviewFolder,reviewChoices,reviewIncluded,reviewWarning;Button back,next;int step;bool navigationBlocked,previewing;
     protected override bool ShowWithoutActivation { get { return previewing; } }
-    ClientInfo client;InstallPlan plan;CancellationTokenSource cancellation;bool busy,refreshing,recoveryOnly,choicesDirty;string lastError;
+    ClientInfo client;InstallPlan plan;CancellationTokenSource cancellation;bool busy,refreshing,recoveryOnly,choicesDirty;string lastError;DiagnosticFailure lastFailure;
     sealed class PhraseValue { readonly string key;public PhraseValue(string key){this.key=key;}public override string ToString(){return Ui.T(key);} }
     sealed class TextBinding {
         public string Key;public object[] Arguments;public bool Message;
@@ -215,7 +240,7 @@ public sealed class SetupForm:Form {
         install=Button("Install upgrade",true);install.Enabled=false;install.Click+=Install;actions.Controls.Add(install);
         cancel=Button("Cancel",false);cancel.Visible=false;cancel.Click+=(s,e)=>{if(cancellation!=null)cancellation.Cancel();};actions.Controls.Add(cancel);
         restore=Button("Restore previous install",false);restore.Enabled=false;restore.Click+=Restore;actions.Controls.Add(restore);actions.FlowDirection=FlowDirection.RightToLeft;actions.Controls.SetChildIndex(next,0);actions.Controls.SetChildIndex(install,1);actions.Controls.SetChildIndex(back,2);actions.Controls.SetChildIndex(cancel,3);actions.Controls.SetChildIndex(restore,4);var footer=new TableLayoutPanel{Dock=DockStyle.Fill,ColumnCount=2,Margin=new Padding(0),Padding=new Padding(0,12,0,0)};footer.RowCount=1;footer.RowStyles.Add(new RowStyle(SizeType.Percent,100));footer.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));footer.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));actions.AutoSize=true;footer.Controls.Add(actions,1,0);actions.Margin=new Padding(0);actions.Padding=new Padding(0,8,0,0);footer.Paint+=(sender,e)=>{using(var pen=new Pen(Color.FromArgb(48,70,87)))e.Graphics.DrawLine(pen,0,0,footer.Width,0);};grid.Controls.Add(footer,0,7);
-        copyDiagnostics=Button("Copy diagnostics",false);copyDiagnostics.Visible=false;copyDiagnostics.Click+=(s,e)=>{if(lastError!=null)try{Clipboard.SetText(SetupDiagnostics.Build(catalog,client,spells.Checked,maps.Checked,executable.Checked,lastError));SetText(status,"Diagnostics copied. No account files or private folder paths were included.");}catch(Exception ex){SetMessage(status,ex.Message);}};actions.Controls.Add(copyDiagnostics);
+        copyDiagnostics=Button("Copy diagnostics",false);copyDiagnostics.Visible=false;copyDiagnostics.Click+=(s,e)=>{if(lastError!=null)try{Clipboard.SetText(SetupDiagnostics.Build(catalog,client,spells.Checked,maps.Checked,executable.Checked,lastError,lastFailure));SetText(status,"Diagnostics copied. No account files or private folder paths were included.");}catch(Exception ex){SetMessage(status,ex.Message);}};actions.Controls.Add(copyDiagnostics);
         var release=Label("",9,FontStyle.Regular,muted);SetText(release,"Setup {2}  •  Game {0} Lau  •  {1}  •  Build 12340",catalog.Version,WineHost.Active?"Wine 11 on Linux":"Windows 10 / 11",catalog.InstallerVersion);footer.Controls.Add(release,0,0);footer.Resize+=(sender,e)=>{bool compact=footer.Width<950;foreach(Button action in new[]{back,next,install,cancel,restore,copyDiagnostics}){action.MinimumSize=new Size(action==next||action==install?(compact?180:210):(compact?100:130),52);if(action.Font.Size!=(compact?10F:11F)){var previous=action.Font;action.Font=new Font(UiFont,compact?10F:11F,FontStyle.Bold);previous.Dispose();}}};
         spells.CheckedChanged+=ChoicesChanged;maps.CheckedChanged+=ChoicesChanged;executable.CheckedChanged+=ChoicesChanged;
         FormClosed+=(s,e)=>folderTip.Dispose();
@@ -277,8 +302,8 @@ public sealed class SetupForm:Form {
         finally{SetBusy(false);}
         if(client!=null&&!recoveryOnly)RefreshPlan(null,EventArgs.Empty);
     }
-    void ClearError(){lastError=null;copyDiagnostics.Visible=false;SetText(browse,"Browse...");}
-    void ShowError(Exception ex,bool folderError){lastError=SetupDiagnostics.Redact(ex.Message);SetMessage(status,ex.Message);copyDiagnostics.Visible=true;if(folderError)SetText(browse,"Choose another folder");}
+    void ClearError(){lastError=null;lastFailure=null;copyDiagnostics.Visible=false;SetText(browse,"Browse...");}
+    void ShowError(Exception ex,bool folderError,DiagnosticStage stage=DiagnosticStage.Other){lastFailure=new DiagnosticFailure(ex,folderError?DiagnosticStage.PrepareClient:stage);lastError=SetupDiagnostics.Redact(ex.Message);SetMessage(status,ex.Message);copyDiagnostics.Visible=true;if(folderError)SetText(browse,"Choose another folder");}
     internal async Task SelectRoot(string selected) {
         string root=SafePaths.Root(selected);Client.AssertClosed(root);string pending=Transaction.Pending(root);
         plan=null;recoveryOnly=pending!=null;
@@ -308,7 +333,7 @@ public sealed class SetupForm:Form {
             choicesDirty=false;ClearError();UpdatePlanDisplay();
             SetText(status,Transaction.Pending(client.Root)!=null?"An interrupted install was found. Restore it before continuing.":(!newSpells?"Patch-S becomes .mpq.disabled. Any older disabled copy is preserved separately. Restore previous install reverses the change.":"Ready. A verified backup is created before any game files change."));
             if(Transaction.Pending(client.Root)==null&&plan.Operations.Any(o=>o.ExtraPatch))SetText(status,"{0} extra upgrade patches will be backed up automatically in LauSetupBackups. Click Install upgrade to continue.",plan.Operations.Count(o=>o.ExtraPatch));
-        }catch(Exception ex){plan=null;ShowError(ex,false);}finally{progress.Style=ProgressBarStyle.Continuous;progress.Visible=false;SetBusy(false);}
+        }catch(Exception ex){plan=null;ShowError(ex,false,DiagnosticStage.PlanInstall);}finally{progress.Style=ProgressBarStyle.Continuous;progress.Visible=false;SetBusy(false);}
     }
     async void Install(object sender,EventArgs args) {
         if(plan==null||client==null||busy||step!=2)return;SetBusy(true);cancellation=new CancellationTokenSource();cancel.Visible=true;progress.Visible=true;progress.Value=0;
@@ -336,12 +361,12 @@ public sealed class SetupForm:Form {
             progress.Value=1000;SetText(status,"Installed and verified. Start WoW, run /pyversion, and test your chosen effects.\nYou can restore the previous install here at any time.");
             plan=null;SetText(download,"Your backup is saved in the selected client’s LauSetupBackups folder.");ShowStep(3);
         }catch(OperationCanceledException){SetText(status,"Cancelled. Completed downloads are kept for your next attempt.");}
-        catch(Exception ex){ShowError(ex,false);}
+        catch(Exception ex){ShowError(ex,false,DiagnosticStage.Install);}
         finally{cancellation.Dispose();cancellation=null;cancel.Visible=false;SetBusy(false);}
     }
     async void Restore(object sender,EventArgs args) {
         if(client==null||busy)return;
-        string record;try{record=Transaction.Pending(client.Root)??Transaction.Journals(client.Root).FirstOrDefault(f=>Transaction.Status(f)=="INSTALLED");}catch(Exception ex){ShowError(ex,false);return;}
+        string record;try{record=Transaction.Pending(client.Root)??Transaction.Journals(client.Root).FirstOrDefault(f=>Transaction.Status(f)=="INSTALLED");}catch(Exception ex){ShowError(ex,false,DiagnosticStage.Restore);return;}
         if(record==null){SetText(status,"There is no previous install to restore.");return;}
         if(MessageBox.Show(this,Ui.T("Restore the game files from the most recent Lau Setup backup? Your addons and saved settings are preserved."),Ui.T("Restore previous install"),MessageBoxButtons.YesNo,MessageBoxIcon.Question)!=DialogResult.Yes)return;
         await RestoreRecord(record);
@@ -349,7 +374,7 @@ public sealed class SetupForm:Form {
     internal async Task RestoreRecord(string record){
         SetBusy(true);plan=null;SetText(status,"Restoring your previous install…");
         try{await Task.Run(()=>new Transaction(catalog,null,null).Restore(record));client=await Task.Run(()=>Client.Inspect(client.Root,catalog));recoveryOnly=false;UpdateClientDisplay();ShowStep(0);SetText(status,"Previous install restored and verified.");bool newSpells=spells.Checked,includeMaps=maps.Checked,includeExecutable=executable.Checked,includeArtwork=executable.Checked;plan=await Task.Run(()=>InstallPlan.Build(client,catalog,newSpells,true,includeMaps,default(CancellationToken),includeExecutable,includeArtwork));ClearError();UpdatePlanDisplay();ShowStep(0);}
-        catch(Exception ex){ShowError(ex,false);}finally{SetBusy(false);}
+        catch(Exception ex){ShowError(ex,false,DiagnosticStage.Restore);}finally{SetBusy(false);}
     }
     void SetBusy(bool value) {
         busy=value;executable.Enabled=!value&&!recoveryOnly;language.Enabled=true;browse.Enabled=!value;spells.Enabled=!value&&!recoveryOnly&&client!=null&&client.Hd;maps.Enabled=!value&&!recoveryOnly&&client!=null&&!client.MapsInstalled;restore.Enabled=false;navigationBlocked=false;

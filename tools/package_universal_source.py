@@ -18,7 +18,7 @@ ADDITIONS = [
     'tools/compact_mpqs.py', 'docs/COMPACTION.md', 'docs/compaction-3.0.9.json',
     'app/Localization.cs', 'app/translations.json', 'app/MpqScan.cs', 'app/MapAddons.cs', 'tools/build_wdm_catalog.py',
     'tools/test.ps1', 'tools/package_universal.py', 'tools/package_universal_source.py',
-    'tools/translate_installer.py', 'tools/test_universal_windows.py', 'tools/test_universal_wine.py', 'tests/Tests.cs', 'tests/LocalizationTests.cs',
+    'tools/translate_installer.py', 'tools/test_universal_windows.py', 'tools/test_universal_wine.py', 'tests/Tests.cs', 'tests/DiagnosticsTests.cs', 'tests/LocalizationTests.cs',
     'tests/test_universal_package.py', 'tests/test_wine_host.py', 'tests/test_translate_installer.py',
     'tests/LocalizationProbe.cs', 'tools/test_localization.ps1',
     'docs/dbc/map-pack-1.4.0.json', 'docs/MAP-PACK.md', 'docs/UNIVERSAL-INSTALLER.md', 'docs/RELEASE-1.2.0.md', 'docs/RELEASE-1.2.1.md', 'docs/RELEASE-1.3.0.md', 'docs/RELEASE-1.4.0.md', 'docs/RELEASE-1.4.1.md', 'docs/RELEASE-1.4.2.md', 'docs/ANNOUNCEMENT-1.4.1.md', 'docs/VALIDATION-1.4.1.json', 'docs/VALIDATION-1.4.2.json', 'wine/LauSetup.sh', 'wine/lau_wine.py', 'wine/README.txt', 'CHANGELOG.md',
