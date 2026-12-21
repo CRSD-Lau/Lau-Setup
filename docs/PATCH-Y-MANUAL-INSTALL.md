@@ -14,6 +14,15 @@ Download one manual ZIP from the [Patch-Y 3.1.0 release](https://github.com/CRSD
 
 All three include Lau's enhanced Consecration. The New spell visuals ZIP also includes both required Patch-S companions. The ZIPs do not include an HD model pack, game executable, loading screens, maps, addons or an entire game client.
 
+## Project Reforged combinations
+
+These downloads satisfy the standalone-file request, but do not certify
+Project Reforged compatibility. Reforged uses Patch-S for audio and Patch-M
+for maps/loading screens; its model layout differs from the legacy Patch-F
+pair below. Do not apply this guide's Patch-S removal/replacement steps to
+Reforged audio files. See the [compatibility follow-up](COMPATIBILITY-FOLLOW-UP.md#project-reforged-50)
+for the verified differences and information needed before combining them.
+
 ## Before copying
 
 Use a complete WoW 3.3.5a client, build 12340. HD editions require the existing matching model pair `Data/patch-f.mpq` and `Data/<locale>/patch-<locale>-F.MPQ`; use Non-HD for original models. Keep your existing compatible executable. These ZIPs do not convert another client version or add support for a different server.

@@ -9,6 +9,8 @@ META = b'Author: Neil Mitchell; Creator: Neil Mitchell; Last Modified By: Neil M
 RELEASE_VERSION = '1.5.1'
 DEFAULT_OUTPUT = Path('dist') / f'release-{RELEASE_VERSION}' / f'LauSetup-source-{RELEASE_VERSION}.zip'
 ADDITIONS = [
+    'tools/prepare_translation_review.py', 'tests/test_prepare_translation_review.py',
+    'docs/COMPATIBILITY-FOLLOW-UP.md', 'docs/TRANSLATION-REVIEW.md',
     'AGENTS.md', 'tools/package_patch_y_manual.py', 'tools/publish_patch_y_manual.py',
     'tests/test_patch_y_manual.py', 'tests/test_publish_patch_y_manual.py',
     'docs/PATCH-Y-MANUAL-INSTALL.md', 'docs/MANUAL-PATCH-Y-RELEASE.md',
