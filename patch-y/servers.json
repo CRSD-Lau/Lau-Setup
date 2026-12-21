@@ -4,6 +4,12 @@
   "Creator": "Neil Mitchell",
   "LastModifiedBy": "Neil Mitchell",
   "profiles": {
+    "generic": {
+      "displayName": "Generic / Other",
+      "targetType": "generic",
+      "status": "no-server-overrides",
+      "databaseNotes": "Uses the shared contributor baseline with no server-specific overlay operations. This is a development target, not a claim that the baseline encounter timing or geometry is compatible with every server."
+    },
     "warmane": {
       "displayName": "Warmane",
       "targetType": "server",

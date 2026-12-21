@@ -53,7 +53,8 @@ class ManifestTests(unittest.TestCase):
     def test_server_profiles_keep_warmane_and_wowcircle_requirements_separate(self):
         profiles = load_servers(ROOT / "patch-y" / "servers.json")
 
-        self.assertEqual({"warmane", "wowcircle"}, set(profiles))
+        self.assertEqual({"generic", "warmane", "wowcircle"}, set(profiles))
+        self.assertEqual("generic", profiles["generic"]["targetType"])
         self.assertEqual("server", profiles["warmane"]["targetType"])
         self.assertEqual("server", profiles["wowcircle"]["targetType"])
         self.assertIn("cutters move faster", profiles["wowcircle"]["databaseNotes"])
@@ -72,6 +73,17 @@ class ManifestTests(unittest.TestCase):
 
         self.assertNotIn("uwu", combined)
         self.assertNotIn("knownrealmnames", combined)
+
+    def test_generic_profile_identity_cannot_be_reassigned(self):
+        original = json.loads((ROOT / "patch-y" / "servers.json").read_text(encoding="utf-8"))
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "servers.json"
+            for target, kind in (("generic", "server"), ("warmane", "generic")):
+                data = json.loads(json.dumps(original))
+                data["profiles"][target]["targetType"] = kind
+                path.write_text(json.dumps(data), encoding="utf-8")
+                with self.subTest(target=target), self.assertRaisesRegex(OverlayError, "reserved"):
+                    load_servers(path)
 
     def test_overlay_requires_exact_source_hash_and_before_hash(self):
         baseline = load_baseline(ROOT / "patch-y" / "baseline.json")
@@ -104,6 +116,17 @@ class ManifestTests(unittest.TestCase):
 
             self.assertTrue(all(len(rows) == 1 for rows in operations.values()))
             self.assertTrue(all(rows[0].servers == ("warmane",) for rows in operations.values()))
+            generic = load_operations(root, baseline["editions"], "generic")
+            self.assertEqual(set(baseline["editions"]), set(generic))
+            self.assertTrue(all(not rows for rows in generic.values()))
+            self.assertTrue(all(not rows for rows in load_operations(root, baseline["editions"], "wowcircle").values()))
+            operation["servers"] = ["generic"]
+            (root / "overlays" / "common" / "manifest.json").write_text(
+                json.dumps({"schemaVersion": 1, "overlay": "common", "operations": [operation]}), encoding="utf-8"
+            )
+            with self.assertRaisesRegex(OverlayError, "Generic / Other cannot receive"):
+                load_operations(root, baseline["editions"], "generic")
+            operation["servers"] = ["warmane"]
             operation["sourceSha256"] = "f" * 64
             (root / "overlays" / "common" / "manifest.json").write_text(
                 json.dumps({"schemaVersion": 1, "overlay": "common", "operations": [operation]}), encoding="utf-8"

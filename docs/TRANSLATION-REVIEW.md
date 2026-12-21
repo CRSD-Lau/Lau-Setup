@@ -2,11 +2,43 @@
 
 # Translation review matrix
 
-This is the durable handoff for native-language review of Lau Setup beginner
-guides. The current 1.2.0 beginner steps were inserted into every localized
-primary guide while an external Google Translate refresh of older technical
-text remains pending after HTTP 429. English remains authoritative until a
-fluent reviewer records a result here.
+This is the durable handoff for fluent-reader review of Lau Setup beginner
+guides. English remains authoritative. Old localized release notices do not
+establish that the full translated body matches the current installer.
+All human-review rows below remain unreviewed.
+
+## Ready comparison packets
+
+In a full Git checkout, run `python tools/prepare_translation_review.py`, then open
+`reports/native-review/index.html`. There are nine language packets, each with
+current English and the existing translation side by side for the three
+primary guides. This works offline and makes no translation-service requests.
+The manifest records the source revision, exact file hashes and automated
+freshness; freshness is separate from human approval. If input files changed
+since the recorded revision, use their recorded hashes to identify the snapshot.
+
+Check installation and restore steps, unsigned-installer wording, platform
+exclusions, prerequisites and limitations. Keep commands, filenames, URLs,
+product names and community credits intact. Partial reviews are useful; state
+which documents and sections are still unreviewed.
+
+Copy this for each proposed correction:
+
+```text
+Language / document / section:
+Source revision and source SHA256 (from manifest.json):
+Translation SHA256 (from manifest.json):
+English sentence:
+Current translated sentence:
+Suggested replacement:
+Reason / meaning changed:
+Reviewer name and date:
+Reviewed scope / unreviewed sections:
+```
+
+Apply accepted changes through the existing translation source/glossary
+workflow, then regenerate and verify. Direct edits to generated pages alone
+are not durable. A packet is not a human review and never fills a reviewer row.
 
 ## How to use this table
 
@@ -28,7 +60,7 @@ generated localized files can be replaced by the translation workflow.
 | Traditional Chinese (`zh-TW`) | `README.md`, `START-HERE.txt`, `wine/README.txt` | Pending | Unreviewed | Unreviewed |
 | Brazilian Portuguese (`pt-BR`) | `README.md`, `START-HERE.txt`, `wine/README.txt` | Pending | Unreviewed | Unreviewed |
 
-The table is a review queue, not evidence of a completed language review. The
-current localized notices and beginner steps remain useful release guidance,
-but the older translated technical bodies may be stale until the scheduled
-translation refresh succeeds and a fluent reader reviews the result.
+The table is a review queue, not evidence of completed language review.
+Do not mark all languages reviewed from a single-language sample. See the
+[compatibility follow-up](COMPATIBILITY-FOLLOW-UP.md) for the current evidence
+boundary and outstanding inputs.

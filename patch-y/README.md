@@ -18,7 +18,8 @@ technical reference.
   member by size and SHA-256.
 - `servers.json` registers explicit server or realm targets and their known
   database or encounter differences. Every non-empty overlay operation names
-  its targets.
+  its targets. The reserved `generic` target selects no overlays and cannot
+  receive an overlay operation; it does not claim universal server compatibility.
 - `overlays/common` applies a declared change to every edition.
 - `overlays/editions/<edition>` holds changes for one exact edition.
 - `lib/patch_y_source` contains the cross-platform archive, DBC, model and
@@ -48,3 +49,6 @@ its Halion twilight cutters move faster and its meteor-strike fire radiuses are
 larger. The profile records that difference without inventing unverified
 numeric values; a WoW Circle change must supply evidence for the exact server
 or realm/build tested.
+
+For current evidence and remaining inputs for server-specific Halion fixes and
+the golden ground effect, see [the issue evidence record](../docs/SERVER-VISUAL-EVIDENCE.md).

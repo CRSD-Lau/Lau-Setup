@@ -138,8 +138,10 @@ def load_servers(path: Path) -> dict[str, dict[str, Any]]:
             raise OverlayError(f"Invalid server profile ID: {server}")
         if not str(profile.get("displayName", "")).strip() or not str(profile.get("databaseNotes", "")).strip():
             raise OverlayError(f"Server profile needs displayName and databaseNotes: {server}")
-        if profile.get("targetType") not in {"server", "realm"}:
-            raise OverlayError(f"Server profile targetType must be server or realm: {server}")
+        if profile.get("targetType") not in {"server", "realm", "generic"}:
+            raise OverlayError(f"Server profile targetType must be server, realm or generic: {server}")
+        if (server == "generic") != (profile.get("targetType") == "generic"):
+            raise OverlayError("The generic targetType is reserved for the generic no-override profile")
     return profiles
 
 
@@ -161,6 +163,8 @@ def _validate_operation(
     servers = raw.get("servers")
     if not isinstance(servers, list) or not servers or any(server not in allowed_servers for server in servers):
         raise OverlayError(f"Operation must name one or more registered servers: {member}")
+    if "generic" in servers:
+        raise OverlayError(f"Generic / Other cannot receive server-specific overlay operations: {member}")
     if len(servers) != len(set(servers)):
         raise OverlayError(f"Operation repeats a server profile: {member}")
     expected = _validate_hash(raw.get("expectedBeforeSha256"), "expectedBeforeSha256", optional=action == "add")

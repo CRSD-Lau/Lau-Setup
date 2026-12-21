@@ -1,5 +1,12 @@
 # DBC changelog
 
+## Unreleased locale inspection change
+
+No DBC edits. This installer-only change resolves the existing `localeUI` setting
+before `locale` and validates the selected language files. Catalog payloads,
+translations, executables and published manual Patch-Y archives are unchanged.
+See [client locale detection](docs/CLIENT-LOCALE-DETECTION.md) for scope and tests.
+
 <!-- Author: Neil Mitchell; Creator: Neil Mitchell; Last Modified By: Neil Mitchell -->
 
 Track client DBC edits separately from model, texture and installer changes. Game versions and installer versions are separate: `/pyversion` reports the game edition.

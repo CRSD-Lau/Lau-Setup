@@ -57,6 +57,18 @@ public static class Tests {
         public Transaction Tx(){return new Transaction(Catalog,null,Guard);}
         public void Installed(InstallPlan p){foreach(var o in p.Operations){var path=SafePaths.Target(Root,o.Relative,Client.Locale,o.ExtraPatch);Check(o.SourceRelative!=null?Hash.Matches(path,o.SourceHash,o.SourceBytes):o.AssetId==null?!File.Exists(path):Hash.Matches(path,Catalog.Get(o.AssetId).Sha256,Catalog.Get(o.AssetId).Bytes),"Wrong installed bytes "+o.Relative);}foreach(var b in Before.Where(x=>!p.Operations.Any(o=>o.Relative.Equals(x.Key,StringComparison.OrdinalIgnoreCase))))Check(File.Exists(Path.Combine(Root,b.Key))&&Hash.FileHash(Path.Combine(Root,b.Key))==b.Value,"Unrelated file changed: "+b.Key);}
     }
+    static void AddServerFixture(Fixture f) {
+        f.Catalog.ServerProfiles=new Dictionary<string,string>{{"fixture","Fixture realm"}};
+        foreach(string baseId in f.Catalog.Assets.Keys.Where(x=>x.StartsWith("Y-")).ToArray()){
+            string id="Y-server-fixture-"+baseId.Substring(2);
+            string path=Put(Path.Combine(f.Root,"sources",id),"SYNTHETIC SERVER Y "+id);
+            string sha=Hash.FileHash(path);long bytes=new FileInfo(path).Length;
+            f.Files[id]=path;
+            f.Catalog.Assets[id]=new Asset{Id=id,Sha256=sha,Bytes=bytes,Parts=new List<Part>{
+                new Part{Sha256=sha,Bytes=bytes,FileName=sha+".bin",Url="https://github.com/CRSD-Lau/Lau-Setup/releases/download/payload-3.0.4/"+sha+".bin"}}};
+        }
+        f.Catalog.Validate();f.Before=f.Snapshot();
+    }
     static void EnableMapPack(Fixture f){
         f.Catalog.MapPackVersion="WDM-2.4.5";
         foreach(string id in f.Catalog.Locales.Select(l=>"MapDetails-"+l).Concat(MapAddons.Paths.Values)){
@@ -101,12 +113,116 @@ public static class Tests {
     static void Call(object value,string name,params object[] args){value.GetType().GetMethod(name,BindingFlags.Instance|BindingFlags.NonPublic).Invoke(value,args);}
     static void Pump(Task task){var until=DateTime.UtcNow.AddSeconds(90);while(!task.IsCompleted&&DateTime.UtcNow<until){Application.DoEvents();Thread.Sleep(10);}Check(task.IsCompleted,"UI task timed out");task.GetAwaiter().GetResult();}
     static void Idle(SetupForm form){var until=DateTime.UtcNow.AddSeconds(90);while((bool)Field(form,"busy")&&DateTime.UtcNow<until){Application.DoEvents();Thread.Sleep(10);}Check(!(bool)Field(form,"busy"),"UI operation timed out");Application.DoEvents();}
+    static Fixture LocaleFixture(string locale="enUS"){
+        var f=new Fixture(locale);File.Copy(realExe,Path.Combine(f.Root,"WoW.exe"),true);
+        Put(Path.Combine(f.Root,@"Data\common.mpq"),"fixture");
+        Put(Path.Combine(f.Root,@"Data\"+locale+@"\locale-"+locale+".mpq"),"fixture");return f;
+    }
+    static void ClientLocaleChecks(){
+        Test("All nine existing locale settings retain their language and exact settings bytes",()=>{
+            foreach(string locale in new Fixture().Catalog.Locales){
+                var f=LocaleFixture(locale);
+                foreach(string value in new[]{locale,locale.ToLowerInvariant(),locale.ToUpperInvariant()}){
+                    string config=Put(Path.Combine(f.Root,@"WTF\Config.wtf"),"SET locale \""+value+"\"\r\nSET gxResolution \"1920x1080\"\r\n");
+                    f.Before=f.Snapshot();Check(Client.Inspect(f.Root,f.Catalog).Locale==locale,"Legacy locale changed");f.Original();Check(File.Exists(config),"Config removed");
+                }
+            }
+        });
+        Test("Explicit localeUI chooses supported UI files and leaves server locale untouched",()=>{
+            foreach(string locale in new Fixture().Catalog.Locales){
+                var f=LocaleFixture(locale);
+                Put(Path.Combine(f.Root,@"Data\enUS\locale-enUS.mpq"),"server fixture");
+                foreach(string settings in new[]{"SET locale \"enUS\"\r\nSET localeUI \""+locale+"\"\r\n", "  set LOCALEUI \""+locale.ToUpperInvariant()+"\"\r\nSET locale \"enUS\"\r\n", "SET localeUI \""+locale+"\"\r\n"}){
+                    Put(Path.Combine(f.Root,@"WTF\Config.wtf"),settings);f.Before=f.Snapshot();
+                    Check(Client.Inspect(f.Root,f.Catalog).Locale==locale,"UI locale precedence failed");f.Original();
+                }
+            }
+        });
+        Test("Declared compatibility UI locales use only the catalog visual fallback",()=>{
+            foreach(string locale in new[]{"ptBR","enGB","itIT"}){
+                var f=LocaleFixture(locale);f.Catalog.ClientLocales.Add(locale);f.Catalog.VisualAssetLocales.Add(locale,"enUS");f.Catalog.Validate();
+                Put(Path.Combine(f.Root,@"Data\enUS\locale-enUS.mpq"),"server fixture");
+                Put(Path.Combine(f.Root,@"WTF\Config.wtf"),"SET locale \"enUS\"\r\nSET localeUI \""+locale+"\"\r\n");f.Before=f.Snapshot();
+                var inspected=Client.Inspect(f.Root,f.Catalog);Check(inspected.Locale==locale,"UI locale replaced by visual fallback");
+                var plan=InstallPlan.Build(inspected,f.Catalog,false,true,false,default(CancellationToken),false,true);
+                Check(plan.Operations.Any(o=>o.AssetId=="LoadingQ-enUS"&&o.Relative.Contains("\\"+locale+"\\")),"Catalog visual fallback not used in actual UI locale folder");
+                Check(!plan.Operations.Any(o=>o.AssetId=="Executable"),"Unselected executable changed");f.Original();
+            }
+        });
+        Test("Invalid ambiguous unsupported and missing UI settings fail without fallback",()=>{
+            var f=LocaleFixture();
+            foreach(string setting in new[]{"SET localeUI \"\"", "SET localeUI \"pt-BR\"", "SET localeUI ptBR", "SET localeUI", "SET localeUI \"enUS\" trailing", "SET locale \"\"\r\nSET localeUI \"enUS\""}){
+                Put(Path.Combine(f.Root,@"WTF\Config.wtf"),setting);f.Before=f.Snapshot();Fails(()=>Client.Inspect(f.Root,f.Catalog),"invalid");f.Original();
+            }
+            foreach(string setting in new[]{"SET localeUI \"enUS\"\r\nSET localeUI \"enUS\"", "SET locale \"enUS\"\r\nSET locale \"deDE\"\r\nSET localeUI \"enUS\""}){
+                Put(Path.Combine(f.Root,@"WTF\Config.wtf"),setting);Fails(()=>Client.Inspect(f.Root,f.Catalog),"ambiguous");
+            }
+            foreach(string ui in new[]{"xxXX","ptBR","deDE"}){
+                Put(Path.Combine(f.Root,@"WTF\Config.wtf"),"SET locale \"enUS\"\r\nSET localeUI \""+ui+"\"\r\n");f.Before=f.Snapshot();Fails(()=>Client.Inspect(f.Root,f.Catalog),"matching language files");f.Original();
+            }
+            File.Delete(Path.Combine(f.Root,@"WTF\Config.wtf"));Check(Client.Inspect(f.Root,f.Catalog).Locale=="enUS","Missing config inference changed");
+            Put(Path.Combine(f.Root,@"WTF\Config.wtf"),"SET gxResolution \"1920x1080\"\r\n");Check(Client.Inspect(f.Root,f.Catalog).Locale=="enUS","Absent settings inference changed");
+            Put(Path.Combine(f.Root,@"Data\deDE\locale-deDE.mpq"),"fixture");Fails(()=>Client.Inspect(f.Root,f.Catalog),"choose its language");
+            File.Delete(Path.Combine(f.Root,@"Data\enUS\locale-enUS.mpq"));File.Delete(Path.Combine(f.Root,@"Data\deDE\locale-deDE.mpq"));Fails(()=>Client.Inspect(f.Root,f.Catalog),"choose its language");
+        });
+        Test("HD detection requires the selected UI locale model companion",()=>{
+            var f=LocaleFixture("deDE");Put(Path.Combine(f.Root,@"Data\enUS\locale-enUS.mpq"),"server fixture");
+            Put(Path.Combine(f.Root,@"WTF\Config.wtf"),"SET locale \"enUS\"\r\nSET localeUI \"deDE\"\r\n");
+            Put(Path.Combine(f.Root,@"Data\patch-f.mpq"),"fixture");Put(Path.Combine(f.Root,@"Data\enUS\patch-enUS-F.MPQ"),"server fixture");
+            f.Before=f.Snapshot();Fails(()=>Client.Inspect(f.Root,f.Catalog),"incomplete");f.Original();
+            Put(Path.Combine(f.Root,@"Data\deDE\patch-deDE-F.MPQ"),"UI fixture");f.Before=f.Snapshot();
+            var inspected=Client.Inspect(f.Root,f.Catalog);Check(inspected.Locale=="deDE"&&inspected.Hd,"UI model companion not selected");f.Original();
+        });
+    }
+    static Fixture PathFixture(int rootLength) {
+        string saved=work;
+        try {
+            int padding=rootLength-saved.Length-34;
+            Check(padding>0,"Path fixture output directory must be shorter than "+(rootLength-34));
+            work=Path.Combine(saved,new string('p',padding));
+            var f=new Fixture();Check(f.Root.Length==rootLength,"Wrong fixture path length");return f;
+        } finally {work=saved;}
+    }
+    static void LongPathChecks() {
+        Test("Deep roots install disabled-file collisions and restore after every interrupted move",()=>{
+            for(int fail=-1;fail<12;fail++) {
+                var f=PathFixture(137);
+                foreach(var rel in new[]{@"Data\patch-s.mpq.disabled",@"Data\enUS\patch-enUS-S.MPQ.disabled"})Put(Path.Combine(f.Root,rel),"OLDER "+rel);
+                f.Before=f.Snapshot();var plan=f.Plan(false);Check(plan.Operations.Count==12,"Expected twelve operations");
+                var tx=f.Tx();int stop=fail;tx.AfterMove=n=>{if(n==stop)throw new IOException("deep interruption");};
+                if(fail<0){string record=tx.Install(plan,f.Files,CancellationToken.None);Check(Path.GetFileName(Path.GetDirectoryName(record)).Length==32,"New transaction name is not compact");f.Installed(plan);var restore=f.Tx();restore.AfterRestore=n=>{if(n==4)throw new IOException("deep restore interruption");};Fails(()=>restore.Restore(record),"deep restore interruption");Check(Transaction.Pending(f.Root)==record,"Deep interrupted restore not discoverable");f.Tx().Restore(record);}
+                else Fails(()=>tx.Install(plan,f.Files,CancellationToken.None),"deep interruption");
+                f.Original();Check(Transaction.Pending(f.Root)==null,"Deep-root rollback stranded a backup");
+            }
+        });
+        Test("Deep-root cancellation clears staging without masking cancellation",()=>{
+            var f=PathFixture(137);var plan=f.Plan(false);var cancel=new CancellationTokenSource();var tx=f.Tx();tx.Progress=n=>{if(n>0)cancel.Cancel();};
+            Fails(()=>tx.Install(plan,f.Files,cancel.Token),"OperationCanceledException");
+            Check(Transaction.Journals(f.Root).Length==1&&Transaction.Status(Transaction.Journals(f.Root)[0])=="ABORTED","Staging cancellation did not abort its record");
+            Check(!Directory.GetFiles(Transaction.StateRoot(f.Root),"*",SearchOption.AllDirectories).Any(p=>p.Contains("\\staged\\")),"Cancelled staging was retained");f.Original();Check(Transaction.Pending(f.Root)==null,"Cancellation stranded a backup");
+        });
+        Test("Excessive path budget is rejected before client or transaction changes",()=>{
+            var f=PathFixture(174);Fails(()=>f.Plan(false),"game-folder path is too long");f.Original();Check(!Directory.Exists(Transaction.StateRoot(f.Root)),"Planning created backup state");
+            var plan=new InstallPlan{Root=f.Root,Locale="enUS",Operations=new List<Operation>{new Operation{Relative=@"Data\patch-y.mpq"}}};
+            Fails(()=>f.Tx().Install(plan,f.Files,CancellationToken.None),"game-folder path is too long");f.Original();Check(!Directory.Exists(Transaction.StateRoot(f.Root)),"Install created backup state before preflight");
+        });
+        Test("Legacy long transaction names restore unchanged backup layout",()=>{
+            var f=new Fixture();string record=f.Tx().Install(f.Plan(false),f.Files,CancellationToken.None);
+            string previous=Path.GetDirectoryName(record),legacy=Path.Combine(Path.GetDirectoryName(previous),"20000101-000000-0000000-"+Guid.NewGuid().ToString("N"));
+            Directory.Move(previous,legacy);record=Path.Combine(legacy,"install.json");
+            Check(Transaction.Journals(f.Root).Contains(record),"Legacy transaction is undiscoverable");f.Tx().Restore(record);f.Original();
+        });
+    }
     [STAThread] public static int Main(string[] args){
         if(args.Length==1&&args[0]=="--diagnostics"){DiagnosticsTests.Run();return 0;}
         if(args.Length==1&&args[0]=="--hold"){Thread.Sleep(20000);return 0;}
         work=Path.GetFullPath(args[0]);realExe=Path.GetFullPath(args[1]);Directory.CreateDirectory(work);
         try {
+            if(args.Length==3&&args[2]=="--client-locales"){ClientLocaleChecks();Console.WriteLine("ALL PASS "+passed);return 0;}
+            LongPathChecks();
+            if(args.Length==3&&args[2]=="--long-paths"){Console.WriteLine("ALL PASS "+passed);return 0;}
             Test("Privacy-safe failure diagnostics",()=>DiagnosticsTests.Run());
+            ClientLocaleChecks();
             Application.EnableVisualStyles();Application.SetCompatibleTextRenderingDefault(false);
             Test("Interface locale resolution, persistence and live switching",()=>LocalizationTests.Run(work));
             Ui.Initialize("en-US",false);
@@ -142,6 +258,38 @@ public static class Tests {
             Test("Install without prior patches and exact rollback",()=>{var f=new Fixture(originals:false);var p=f.Plan();string j=f.Tx().Install(p,f.Files,CancellationToken.None);f.Installed(p);f.Tx().Restore(j);f.Original();});
             Test("Repeat install is a no-op",()=>{var f=new Fixture();f.Tx().Install(f.Plan(),f.Files,CancellationToken.None);var p=f.Plan();Check(p.Operations.Count==0,"Repeated install changes files.");Check(f.Tx().Install(p,f.Files,CancellationToken.None)==null,"No-op created backup.");});
             Test("Edition switch and stacked rollback",()=>{var f=new Fixture();string first=f.Tx().Install(f.Plan(),f.Files,CancellationToken.None);var secondPlan=f.Plan(false,false);Check(secondPlan.Operations.Count==6,"Switch should change two Y, disable two S, and preserve two disabled copies.");string second=f.Tx().Install(secondPlan,f.Files,CancellationToken.None);f.Tx().Restore(second);Check(f.Plan().Operations.Count==0,"Previous edition not restored.");f.Tx().Restore(first);f.Original();});
+            Test("Server profiles reject incomplete, unknown and reserved mappings",()=>{
+                var f=new Fixture();AddServerFixture(f);
+                Fails(()=>InstallPlan.Build(f.Client,f.Catalog,true,true,false,serverProfile:"unknown"),"unavailable");
+                f.Catalog.ServerProfiles.Add("generic","Unverified");
+                Fails(()=>f.Catalog.Validate(),"Invalid release catalog");
+                f.Catalog.ServerProfiles.Remove("generic");
+                f.Catalog.Assets.Remove("Y-server-fixture-Non-HD-Consecration-Off");
+                Fails(()=>f.Catalog.Validate(),"Missing release component");
+            });
+            Test("Server selection persists, repairs, switches both archives and rolls back all six editions",()=>{
+                foreach(bool hd in new[]{false,true})foreach(bool spells in hd?new[]{false,true}:new[]{false})foreach(bool cons in new[]{false,true}){
+                    var f=new Fixture("frFR",hd);AddServerFixture(f);var tx=f.Tx();
+                    var shared=f.Plan(spells,cons,false);
+                    Check(shared.ServerProfile=="generic"&&shared.PatchYAssetId=="Y-"+shared.Edition,"Default must be generic");
+                    var dedicated=InstallPlan.Build(f.Client,f.Catalog,spells,cons,false,serverProfile:"fixture");
+                    string id=dedicated.PatchYAssetId;
+                    Check(id=="Y-server-fixture-"+shared.Edition&&dedicated.Operations.Count(x=>x.AssetId==id)==2,"Wrong server pair");
+                    string first=tx.Install(dedicated,f.Files,CancellationToken.None);f.Installed(dedicated);
+                    Check(tx.ReadBackup(first).ServerProfile=="fixture"&&f.Plan(spells,cons,false).Operations.Count==0,"Repeat lost profile");
+                    string y=Path.Combine(f.Root,@"Data\patch-y.mpq");
+                    Put(y,"BROKEN Y");var repair=f.Plan(spells,cons,false);
+                    Check(repair.Operations.Single().AssetId==id,"Repair lost profile");
+                    string fix=tx.Install(repair,f.Files,CancellationToken.None);
+                    var back=InstallPlan.Build(f.Client,f.Catalog,spells,cons,false,serverProfile:"generic");
+                    Check(back.Operations.Count==2&&back.Operations.All(x=>x.AssetId==shared.PatchYAssetId),"Old override survived");
+                    string switched=tx.Install(back,f.Files,CancellationToken.None);
+                    Check(Transaction.InstalledServer(f.Root)=="generic"&&f.Plan(spells,cons,false).Operations.Count==0,"Switch lost generic");
+                    tx.Restore(switched);Check(Transaction.InstalledServer(f.Root)=="fixture","Restore lost profile");
+                    tx.Restore(fix);File.Copy(f.Files[id],y,true);
+                    tx.Restore(first);f.Original();Check(Transaction.InstalledServer(f.Root)=="generic","Stale profile");
+                }
+            });
             Test("Patch-S off preserves disabled files and exact rollback",()=>{foreach(var loc in new Fixture().Catalog.Locales){var f=new Fixture(loc);var p=f.Plan(false);string j=f.Tx().Install(p,f.Files,CancellationToken.None);f.Installed(p);foreach(var rel in new[]{@"Data\patch-s.mpq",@"Data\"+loc+@"\patch-"+loc+"-S.MPQ"})Check(Hash.FileHash(Path.Combine(f.Root,rel+".disabled"))==f.Before[rel],"Disabled S differs from original");Check(f.Plan(false).Operations.Count==0,"Off repeat was not a no-op");f.Tx().Restore(j);f.Original();}});
             Test("Disabled Patch-S collisions preserve old copy and use plain name",()=>{var f=new Fixture();string active=Path.Combine(f.Root,@"Data\patch-s.mpq"),disabled=active+".disabled";Put(disabled,"KEEP DIFFERENT DISABLED S");f.Before=f.Snapshot();string oldHash=Hash.FileHash(disabled),current=Hash.FileHash(active);string j=f.Tx().Install(f.Plan(false),f.Files,CancellationToken.None);Check(Hash.FileHash(disabled)==current,"Current S did not receive plain disabled name");Check(Hash.FileHash(disabled+"."+oldHash.Substring(0,12))==oldHash,"Old disabled copy lost");f.Tx().Restore(j);f.Original();var g=new Fixture();Directory.CreateDirectory(Path.Combine(g.Root,@"Data\patch-s.mpq.disabled"));Fails(()=>g.Plan(false),"directory");});
             Test("All three flags on then spells off with older locale disabled copy",()=>{foreach(var loc in new Fixture().Catalog.Locales){var f=new Fixture(loc);foreach(var rel in new[]{@"Data\patch-s.mpq",@"Data\"+loc+@"\patch-"+loc+"-S.MPQ"})Put(Path.Combine(f.Root,rel+".disabled"),"OLDER DISABLED "+rel);f.Before=f.Snapshot();string on=f.Tx().Install(f.Plan(true,true,true),f.Files,CancellationToken.None);var onState=f.Snapshot();string off=f.Tx().Install(f.Plan(false,true,true),f.Files,CancellationToken.None);foreach(var rel in new[]{@"Data\patch-s.mpq",@"Data\"+loc+@"\patch-"+loc+"-S.MPQ"}){Check(!File.Exists(Path.Combine(f.Root,rel)),"S still active");Check(Hash.FileHash(Path.Combine(f.Root,rel+".disabled"))==onState[rel],"Current S not at plain disabled path");string oldHash=f.Before[rel+".disabled"];Check(Directory.GetFiles(Path.Combine(f.Root,"LauSetupBackups"),"*",SearchOption.AllDirectories).Any(x=>Hash.FileHash(x)==oldHash),"Old disabled S not backed up");}Check(f.Plan(false,true,true).Operations.Count==0,"Repeat off not a no-op");string again=f.Tx().Install(f.Plan(true,true,true),f.Files,CancellationToken.None);string offAgain=f.Tx().Install(f.Plan(false,true,true),f.Files,CancellationToken.None);f.Tx().Restore(offAgain);f.Tx().Restore(again);f.Tx().Restore(off);Check(onState.OrderBy(x=>x.Key).SequenceEqual(f.Snapshot().OrderBy(x=>x.Key)),"On state not restored");f.Tx().Restore(on);f.Original();}});
@@ -174,6 +322,31 @@ public static class Tests {
             Test("Junction client rejected",()=>{var path=Environment.GetEnvironmentVariable("LAU_TEST_JUNCTION");Check(Directory.Exists(path),"Junction fixture missing.");Fails(()=>SafePaths.Root(path),"Linked folders");});
             Test("Hardlinked resume file cannot change another file",()=>{var f=new Fixture();var a=f.Catalog.Get("Executable");var cache=Path.Combine(f.Root,"cache");Directory.CreateDirectory(cache);string victim=Put(Path.Combine(f.Root,"unrelated"),"KEEP");Check(CreateHardLink(Path.Combine(cache,a.Sha256+".partial"),victim,IntPtr.Zero),"Hardlink fixture failed.");using(var server=new Server(q=>Response(File.ReadAllBytes(f.Files[a.Id])))){var d=new Downloader(cache,null,null);d.TestUrl=p=>server.Url;Fails(()=>d.Fetch(a,CancellationToken.None),"linked to another file");}Check(File.ReadAllText(victim)=="KEEP","Unrelated file modified.");});
             Test("Journal temporary hardlink is not overwritten",()=>{var f=new Fixture();string victim=Put(Path.Combine(f.Root,"unrelated"),"KEEP"),record=Path.Combine(f.Root,"record.json");Check(CreateHardLink(record+".new",victim,IntPtr.Zero),"Hardlink fixture failed.");Json.Save(record,new{value=1});Check(File.ReadAllText(victim)=="KEEP","Unrelated journal-linked file modified.");});
+            Test("An unavailable server still allows restoring the completed installation",()=>{
+                var f=new Fixture("enUS",false);AddServerFixture(f);
+                File.Copy(realExe,Path.Combine(f.Root,"WoW.exe"),true);
+                Put(Path.Combine(f.Root,@"Data\common.mpq"),"fixture");
+                Put(Path.Combine(f.Root,@"Data\enUS\locale-enUS.mpq"),"fixture");
+                f.Before=f.Snapshot();
+                var p=InstallPlan.Build(f.Client,f.Catalog,false,true,false,includeExecutable:false,includeArtwork:false,serverProfile:"fixture");
+                string record=f.Tx().Install(p,f.Files,CancellationToken.None);
+                using(var form=new SetupForm(f.Catalog)){
+                    Pump(form.SelectRoot(f.Root));Call(form,"SetBusy",false);
+                    var picker=(ComboBox)Field(form,"serverPicker");
+                    Check(picker.SelectedIndex==1&&picker.Text=="Fixture realm","Wrong saved selection");
+                    picker.SelectedIndex=0;
+                    Check((bool)Field(form,"choicesDirty"),"Server selection did not invalidate the review");
+                }
+                f.Catalog.ServerProfiles=null;
+                using(var form=new SetupForm(f.Catalog)){
+                    Pump(form.SelectRootWithFeedback(f.Root));Idle(form);
+                    Check((bool)Field(form,"recoveryOnly")&&((Button)Field(form,"restore")).Enabled,"Restore unavailable");
+                    Check(!((Button)Field(form,"next")).Enabled&&Field(form,"plan")==null,"Profile silently replaced");
+                    Pump(form.RestoreRecord(record));Idle(form);
+                    Check(!(bool)Field(form,"recoveryOnly"),"Restore did not clear recovery mode");
+                }
+                f.Original();
+            });
             Test("Recovery UI works with missing WoW.exe",()=>{var f=new Fixture();string j=f.Tx().Install(f.Plan(),f.Files,CancellationToken.None);File.Delete(Path.Combine(f.Root,"WoW.exe"));var record=Json.Parse<Journal>(File.ReadAllText(j));record.Status="COMMITTING";Json.Save(j,record);using(var form=new SetupForm(f.Catalog)){Pump(form.SelectRoot(f.Root));Call(form,"SetBusy",false);Check(((Button)Field(form,"restore")).Enabled,"Restore unavailable without executable.");Check(!((Button)Field(form,"install")).Enabled,"Install enabled during recovery.");Check(!((Button)Field(form,"next")).Enabled,"Next enabled during recovery.");Check(((ComboBox)Field(form,"language")).Enabled,"Manual language unavailable during recovery.");}f.Tx().Restore(j);f.Original();});
             Test("Rejected folder offers another choice and redacted diagnostics",()=>{
                 var f=new Fixture();string wrongFolder=Path.Combine(f.Root,"wrong-folder");Directory.CreateDirectory(wrongFolder);using(var form=new SetupForm(f.Catalog)){
