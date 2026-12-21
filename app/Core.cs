@@ -73,6 +73,34 @@ public sealed class Catalog {
     public Dictionary<string,string> VisualAssetLocales;
     public Dictionary<string,Asset> Assets;
     public List<FileIdentity> PreviousMapRoots;
+    // A dedicated profile ships complete, pinned Y archives. No extra install
+    // paths are accepted. Switching reuses the existing two-file transaction.
+    public Dictionary<string,string> ServerProfiles;
+    public const string GenericServer="generic";
+    public string PatchYAsset(string server,string edition) {
+        if(server==GenericServer)return Get("Y-"+edition).Id;
+        if(ServerProfiles==null||!ServerProfiles.ContainsKey(server))
+            throw new InvalidDataException("The installed server profile is unavailable. Restore the previous install before switching.");
+        return Get("Y-server-"+server+"-"+edition).Id;
+    }
+    void ValidateServers() {
+        if(ServerProfiles==null)return;
+        if(ServerProfiles.Count>32||ServerProfiles.Values.Distinct(StringComparer.OrdinalIgnoreCase).Count()!=ServerProfiles.Count)
+            throw new InvalidDataException("Invalid release catalog.");
+        foreach(var profile in ServerProfiles) {
+            if(profile.Key==GenericServer||!Regex.IsMatch(profile.Key,@"\A[a-z][a-z0-9-]{0,31}\z")||
+               String.IsNullOrWhiteSpace(profile.Value)||profile.Value.Length>48||profile.Value.Any(Char.IsControl))
+                throw new InvalidDataException("Invalid release catalog.");
+        }
+        foreach(var mode in new[]{"Non-HD","HD-NewSpells-On","HD-NewSpells-Off"})
+        foreach(var cons in new[]{"On","Off"}) {
+            string edition=mode+"-Consecration-"+cons;
+            var hashes=new HashSet<string>(StringComparer.OrdinalIgnoreCase){Get(PatchYAsset(GenericServer,edition)).Sha256};
+            // A change of profile must actually replace Y and record a transaction.
+            foreach(var key in ServerProfiles.Keys)
+                if(!hashes.Add(Get(PatchYAsset(key,edition)).Sha256))throw new InvalidDataException("Invalid release catalog.");
+        }
+    }
     public static Catalog Load(string json) {
         var c=Json.Parse<Catalog>(json); c.Validate(); return c;
     }
@@ -112,6 +140,7 @@ public sealed class Catalog {
         Get("Executable");Get("Maps");Get("SpellAssets");Get("SpellTables");
         foreach(var loc in Locales) { Get("LoadingQ-"+loc); Get("MapsQ-"+loc); }
         foreach(var mode in new[]{"Non-HD","HD-NewSpells-On","HD-NewSpells-Off"}) foreach(var cons in new[]{"On","Off"}) Get("Y-"+mode+"-Consecration-"+cons);
+        ValidateServers();
     }
     internal static readonly string[] DownloadTags={"payload-3.0.4","payload-3.0.5","payload-3.0.6","payload-3.0.7","payload-3.0.8","payload-maps-1.4.0","payload-3.0.9","payload-3.1.0"};
     public static bool ValidDownloadUrl(Part part) { return DownloadTags.Any(tag=>part.Url=="https://github.com/CRSD-Lau/Lau-Setup/releases/download/"+tag+"/"+part.Sha256+".bin"); }
@@ -271,14 +300,16 @@ public static class Client {
 }
 public sealed class Operation { public string Relative,AssetId,OldHash,SourceRelative,SourceHash; public long OldBytes,SourceBytes; public bool Existed,ExtraPatch; }
 public sealed class InstallPlan {
-    public string Root,Locale,Edition;public bool Maps;public List<Operation> Operations=new List<Operation>();
+    public string Root,Locale,Edition,ServerProfile,PatchYAssetId;public bool Maps;public List<Operation> Operations=new List<Operation>();
     public long DownloadBytes,StageBytes;public List<string> Warnings=new List<string>();
-    public static InstallPlan Build(ClientInfo client,Catalog catalog,bool newSpells,bool consecration,bool maps,CancellationToken scanToken=default(CancellationToken),bool includeExecutable=true,bool includeArtwork=true) {
+    public static InstallPlan Build(ClientInfo client,Catalog catalog,bool newSpells,bool consecration,bool maps,CancellationToken scanToken=default(CancellationToken),bool includeExecutable=true,bool includeArtwork=true,string serverProfile=null) {
         if(newSpells&&!client.Hd) throw new IOException("New spell visuals require an existing HD model client.");
         var warnings=new List<string>();var conflicts=MpqScan.Find(client.Root,client.Locale,catalog,scanToken,warnings);
         maps=maps||client.MapsInstalled;
         string edition=(client.Hd ? (newSpells?"HD-NewSpells-On":"HD-NewSpells-Off") : "Non-HD")+"-Consecration-"+(consecration?"On":"Off");
-        var plan=new InstallPlan{Root=SafePaths.Root(client.Root),Locale=client.Locale,Edition=edition,Maps=maps,Warnings=warnings};
+        string server=serverProfile??Transaction.InstalledServer(client.Root);
+        string patchY=catalog.PatchYAsset(server,edition);
+        var plan=new InstallPlan{Root=SafePaths.Root(client.Root),Locale=client.Locale,Edition=edition,ServerProfile=server,PatchYAssetId=patchY,Maps=maps,Warnings=warnings};
         foreach(var conflict in conflicts)plan.Operations.Add(new Operation{Relative=conflict.Relative,Existed=true,ExtraPatch=true,OldHash=conflict.Sha256,OldBytes=conflict.Bytes});
         if(!catalog.ClientLocales.Contains(client.Locale)) throw new InvalidDataException("Unsupported language.");
         string visualLocale=catalog.VisualAssetLocale(client.Locale);
@@ -293,7 +324,7 @@ public sealed class InstallPlan {
         if(includeExecutable)add("WoW.exe","Executable");
         var q="LoadingQ-"+visualLocale;
         if(includeArtwork){add(@"Data\patch-q.mpq",q);add(loc+"Q.MPQ",q);}
-        add(@"Data\patch-y.mpq","Y-"+edition);add(loc+"Y.MPQ","Y-"+edition);
+        add(@"Data\patch-y.mpq",patchY);add(loc+"Y.MPQ",patchY);
         if(maps){
             add(@"Data\patch-m.mpq","Maps");
             if(catalog.MapPackVersion!=null){add(loc+"T.MPQ","MapDetails-"+visualLocale);foreach(var file in MapAddons.Paths)add(file.Key,file.Value);}
@@ -345,7 +376,7 @@ public sealed class InstallPlan {
 public sealed class JournalEntry { public string Relative,OldHash,NewHash;public long OldBytes,NewBytes;public bool Existed,ExtraPatch; }
 public sealed class Journal {
     public string Author="Neil Mitchell",Creator="Neil Mitchell",LastModifiedBy="Neil Mitchell";
-    public string Root,Locale,Edition,Status,CreatedUtc; public List<JournalEntry> Files;
+    public string Root,Locale,Edition,Status,CreatedUtc,ServerProfile; public List<JournalEntry> Files;
 }
 public sealed class ClientLease:IDisposable {
     readonly string root;FileStream stream;
@@ -378,6 +409,14 @@ public sealed class Transaction {
         if(j==null||j.Status==null)throw new IOException("A backup record is damaged. Keep the backups and contact support.");
         return j.Status;
     }
+    public static string InstalledServer(string root) {
+        var record=Journals(root).FirstOrDefault(path=>Status(path)=="INSTALLED");
+        if(record==null)return Catalog.GenericServer;
+        var saved=Json.Parse<Journal>(File.ReadAllText(record));
+        if(!SafePaths.Root(root).Equals(SafePaths.Root(saved.Root),StringComparison.OrdinalIgnoreCase))
+            throw new IOException("This backup belongs to another client.");
+        return saved.ServerProfile??Catalog.GenericServer;
+    }
     public static string Pending(string root) { return Journals(root).FirstOrDefault(f=>new[]{"STAGING","COMMITTING","RESTORING","RECOVERY_REQUIRED"}.Contains(Status(f))); }
     public string Install(InstallPlan plan,Dictionary<string,string> assets,CancellationToken token) {
         using(var lease=ClientLease.Acquire(plan.Root))return InstallWithLease(plan,assets,token,lease);
@@ -408,7 +447,7 @@ public sealed class Transaction {
                 if(op.Existed ? !Hash.Matches(path,op.OldHash,op.OldBytes) : File.Exists(path))throw new IOException("A game file changed after the install was prepared. Please choose the folder again.");
             }
             string dir=SafePaths.Under(state,@"transactions\"+DateTime.UtcNow.ToString("yyyyMMdd-HHmmss-fffffff")+"-"+Guid.NewGuid().ToString("N"));Directory.CreateDirectory(dir);
-            var journal=new Journal{Root=plan.Root,Locale=plan.Locale,Edition=plan.Edition,CreatedUtc=DateTime.UtcNow.ToString("o"),Status="STAGING",Files=new List<JournalEntry>()};
+            var journal=new Journal{Root=plan.Root,Locale=plan.Locale,Edition=plan.Edition,ServerProfile=plan.ServerProfile,CreatedUtc=DateTime.UtcNow.ToString("o"),Status="STAGING",Files=new List<JournalEntry>()};
             string record=SafePaths.Under(dir,"install.json");
             foreach(var op in plan.Operations) {
                 var a=op.AssetId==null?null:catalog.Get(op.AssetId);

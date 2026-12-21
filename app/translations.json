@@ -232,7 +232,10 @@
       "Selected release: {0}\nPatch-Y: {1}  ·  {2}\nWoW.exe: {3}\nLoading screens and artwork (Patch-Q): {4}": "Selected release: {0}\nPatch-Y: {1}  ·  {2}\nWoW.exe: {3}\nLoading screens and artwork (Patch-Q): {4}",
       "Map upgrade detected — update or repair included": "Map upgrade detected — update or repair included",
       "Update or repair": "Update or repair",
-      "See the new visuals (Discord)": "See the new visuals (Discord)"
+      "See the new visuals (Discord)": "See the new visuals (Discord)",
+      "Generic / Other": "Generic / Other",
+      "Patch-Y server": "Patch-Y server",
+      "The installed server profile is unavailable. Restore the previous install before switching.": "The installed server profile is unavailable. Restore the previous install before switching."
     },
     "de-DE": {
       "A backup record is damaged. Keep the backups and contact support.": "Ein Sicherungsdatensatz ist beschädigt. Bewahren Sie die Backups auf und wenden Sie sich an den Support.",
@@ -463,7 +466,10 @@
       "Selected release: {0}\nPatch-Y: {1}  ·  {2}\nWoW.exe: {3}\nLoading screens and artwork (Patch-Q): {4}": "Ausgewählte Version: {0}\nPatch-Y: {1}  ·  {2}\nWoW.exe: {3}\nLadebilder und Grafiken (Patch-Q): {4}",
       "Map upgrade detected — update or repair included": "Karten-Upgrade erkannt — Aktualisierung oder Reparatur enthalten",
       "Update or repair": "Aktualisieren oder reparieren",
-      "See the new visuals (Discord)": "Neue Effekte ansehen (Discord)"
+      "See the new visuals (Discord)": "Neue Effekte ansehen (Discord)",
+      "Generic / Other": "Allgemein / Andere",
+      "Patch-Y server": "Patch-Y-Server",
+      "The installed server profile is unavailable. Restore the previous install before switching.": "Das installierte Serverprofil ist nicht verfügbar. Stellen Sie vor dem Wechsel die vorherige Installation wieder her."
     },
     "fr-FR": {
       "A backup record is damaged. Keep the backups and contact support.": "Un enregistrement de sauvegarde est endommagé. Conservez les sauvegardes et contactez le support.",
@@ -694,7 +700,10 @@
       "Selected release: {0}\nPatch-Y: {1}  ·  {2}\nWoW.exe: {3}\nLoading screens and artwork (Patch-Q): {4}": "Version sélectionnée : {0}\nPatch-Y : {1}  ·  {2}\nWoW.exe : {3}\nÉcrans de chargement et illustrations (Patch-Q) : {4}",
       "Map upgrade detected — update or repair included": "Amélioration des cartes détectée — mise à jour ou réparation incluse",
       "Update or repair": "Mettre à jour ou réparer",
-      "See the new visuals (Discord)": "Voir les nouveaux effets (Discord)"
+      "See the new visuals (Discord)": "Voir les nouveaux effets (Discord)",
+      "Generic / Other": "Générique / Autre",
+      "Patch-Y server": "Serveur Patch-Y",
+      "The installed server profile is unavailable. Restore the previous install before switching.": "Le profil de serveur installé est indisponible. Restaurez l’installation précédente avant de changer de profil."
     },
     "es-ES": {
       "A backup record is damaged. Keep the backups and contact support.": "Un registro de respaldo está dañado. Guarde las copias de seguridad y comuníquese con el soporte.",
@@ -925,7 +934,10 @@
       "Selected release: {0}\nPatch-Y: {1}  ·  {2}\nWoW.exe: {3}\nLoading screens and artwork (Patch-Q): {4}": "Versión seleccionada: {0}\nPatch-Y: {1}  ·  {2}\nWoW.exe: {3}\nPantallas de carga e ilustraciones (Patch-Q): {4}",
       "Map upgrade detected — update or repair included": "Mejora de mapas detectada — actualización o reparación incluida",
       "Update or repair": "Actualizar o reparar",
-      "See the new visuals (Discord)": "Ver los nuevos efectos (Discord)"
+      "See the new visuals (Discord)": "Ver los nuevos efectos (Discord)",
+      "Generic / Other": "Genérico / Otro",
+      "Patch-Y server": "Servidor de Patch-Y",
+      "The installed server profile is unavailable. Restore the previous install before switching.": "El perfil de servidor instalado no está disponible. Restaura la instalación anterior antes de cambiar de perfil."
     },
     "es-MX": {
       "A backup record is damaged. Keep the backups and contact support.": "Un registro de respaldo está dañado. Guarde las copias de seguridad y comuníquese con el soporte.",
@@ -1156,7 +1168,10 @@
       "Selected release: {0}\nPatch-Y: {1}  ·  {2}\nWoW.exe: {3}\nLoading screens and artwork (Patch-Q): {4}": "Versión seleccionada: {0}\nPatch-Y: {1}  ·  {2}\nWoW.exe: {3}\nPantallas de carga e ilustraciones (Patch-Q): {4}",
       "Map upgrade detected — update or repair included": "Mejora de mapas detectada — actualización o reparación incluida",
       "Update or repair": "Actualizar o reparar",
-      "See the new visuals (Discord)": "Ver los nuevos efectos (Discord)"
+      "See the new visuals (Discord)": "Ver los nuevos efectos (Discord)",
+      "Generic / Other": "Genérico / Otro",
+      "Patch-Y server": "Servidor de Patch-Y",
+      "The installed server profile is unavailable. Restore the previous install before switching.": "El perfil de servidor instalado no está disponible. Restaura la instalación anterior antes de cambiar de perfil."
     },
     "ko-KR": {
       "A backup record is damaged. Keep the backups and contact support.": "백업 기록이 손상되었습니다. 백업을 보관하고 지원팀에 문의하세요.",
@@ -1387,7 +1402,10 @@
       "Selected release: {0}\nPatch-Y: {1}  ·  {2}\nWoW.exe: {3}\nLoading screens and artwork (Patch-Q): {4}": "선택한 릴리스: {0}\nPatch-Y: {1}  ·  {2}\nWoW.exe: {3}\n로딩 화면과 그림 (Patch-Q): {4}",
       "Map upgrade detected — update or repair included": "지도 업그레이드 감지됨 — 업데이트 또는 복구 포함",
       "Update or repair": "업데이트 또는 복구",
-      "See the new visuals (Discord)": "새 시각 효과 보기 (Discord)"
+      "See the new visuals (Discord)": "새 시각 효과 보기 (Discord)",
+      "Generic / Other": "일반 / 기타",
+      "Patch-Y server": "Patch-Y 서버",
+      "The installed server profile is unavailable. Restore the previous install before switching.": "설치된 서버 프로필을 사용할 수 없습니다. 전환하기 전에 이전 설치를 복원하세요."
     },
     "ru-RU": {
       "A backup record is damaged. Keep the backups and contact support.": "Резервная запись повреждена. Сохраните резервные копии и обратитесь в службу поддержки.",
@@ -1618,7 +1636,10 @@
       "Selected release: {0}\nPatch-Y: {1}  ·  {2}\nWoW.exe: {3}\nLoading screens and artwork (Patch-Q): {4}": "Выбранный выпуск: {0}\nPatch-Y: {1}  ·  {2}\nWoW.exe: {3}\nЭкраны загрузки и графика (Patch-Q): {4}",
       "Map upgrade detected — update or repair included": "Обнаружено улучшение карт — обновление или восстановление включено",
       "Update or repair": "Обновить или восстановить",
-      "See the new visuals (Discord)": "Посмотреть новые эффекты (Discord)"
+      "See the new visuals (Discord)": "Посмотреть новые эффекты (Discord)",
+      "Generic / Other": "Общий / Другой",
+      "Patch-Y server": "Сервер Patch-Y",
+      "The installed server profile is unavailable. Restore the previous install before switching.": "Установленный профиль сервера недоступен. Перед переключением восстановите предыдущую установку."
     },
     "zh-CN": {
       "A backup record is damaged. Keep the backups and contact support.": "备份记录已损坏。保留备份并联系支持人员。",
@@ -1849,7 +1870,10 @@
       "Selected release: {0}\nPatch-Y: {1}  ·  {2}\nWoW.exe: {3}\nLoading screens and artwork (Patch-Q): {4}": "所选版本：{0}\nPatch-Y：{1}  ·  {2}\nWoW.exe：{3}\n加载画面和图像 (Patch-Q)：{4}",
       "Map upgrade detected — update or repair included": "检测到地图升级——将更新或修复",
       "Update or repair": "更新或修复",
-      "See the new visuals (Discord)": "查看新视觉效果 (Discord)"
+      "See the new visuals (Discord)": "查看新视觉效果 (Discord)",
+      "Generic / Other": "通用 / 其他",
+      "Patch-Y server": "Patch-Y 服务器",
+      "The installed server profile is unavailable. Restore the previous install before switching.": "已安装的服务器配置不可用。切换前请恢复上一次安装。"
     },
     "zh-TW": {
       "A backup record is damaged. Keep the backups and contact support.": "備份記錄已損壞。保留備份並聯絡支援人員。",
@@ -2080,7 +2104,10 @@
       "Selected release: {0}\nPatch-Y: {1}  ·  {2}\nWoW.exe: {3}\nLoading screens and artwork (Patch-Q): {4}": "所選版本：{0}\nPatch-Y：{1}  ·  {2}\nWoW.exe：{3}\n載入畫面和圖像 (Patch-Q)：{4}",
       "Map upgrade detected — update or repair included": "偵測到地圖升級——將更新或修復",
       "Update or repair": "更新或修復",
-      "See the new visuals (Discord)": "查看新視覺效果 (Discord)"
+      "See the new visuals (Discord)": "查看新視覺效果 (Discord)",
+      "Generic / Other": "通用 / 其他",
+      "Patch-Y server": "Patch-Y 伺服器",
+      "The installed server profile is unavailable. Restore the previous install before switching.": "已安裝的伺服器設定檔無法使用。切換前請還原上一次安裝。"
     },
     "pt-BR": {
       "A backup record is damaged. Keep the backups and contact support.": "Um registro de backup está danificado. Mantenha os backups e entre em contato com o suporte.",
@@ -2311,7 +2338,10 @@
       "Selected release: {0}\nPatch-Y: {1}  ·  {2}\nWoW.exe: {3}\nLoading screens and artwork (Patch-Q): {4}": "Versão selecionada: {0}\nPatch-Y: {1}  ·  {2}\nWoW.exe: {3}\nTelas de carregamento e arte (Patch-Q): {4}",
       "Map upgrade detected — update or repair included": "Melhoria de mapas detectada — atualização ou reparo incluído",
       "Update or repair": "Atualizar ou reparar",
-      "See the new visuals (Discord)": "Ver os novos efeitos visuais (Discord)"
+      "See the new visuals (Discord)": "Ver os novos efeitos visuais (Discord)",
+      "Generic / Other": "Genérico / Outro",
+      "Patch-Y server": "Servidor do Patch-Y",
+      "The installed server profile is unavailable. Restore the previous install before switching.": "O perfil de servidor instalado não está disponível. Restaure a instalação anterior antes de trocar de perfil."
     }
   }
 }

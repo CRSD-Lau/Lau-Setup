@@ -489,4 +489,13 @@ REVIEWED['zh-TW'].update({'Your client has HD models active. The appropriate Pat
 for values in REVIEWED.values():
     values['LAU SETUP']='LAU SETUP'
     if '1   Choose your existing WoW 3.3.5a folder' in values:values['Choose your existing WoW 3.3.5a folder']=values['1   Choose your existing WoW 3.3.5a folder'].lstrip('1 .　')
+# Server profile controls
+REVIEWED['de'].update({'Patch-Y server': 'Patch-Y-Server', 'Generic / Other': 'Allgemein / Andere', 'The installed server profile is unavailable. Restore the previous install before switching.': 'Das installierte Serverprofil ist nicht verfügbar. Stellen Sie vor dem Wechsel die vorherige Installation wieder her.'})
+REVIEWED['fr'].update({'Patch-Y server': 'Serveur Patch-Y', 'Generic / Other': 'Générique / Autre', 'The installed server profile is unavailable. Restore the previous install before switching.': 'Le profil de serveur installé est indisponible. Restaurez l’installation précédente avant de changer de profil.'})
+REVIEWED['es'].update({'Patch-Y server': 'Servidor de Patch-Y', 'Generic / Other': 'Genérico / Otro', 'The installed server profile is unavailable. Restore the previous install before switching.': 'El perfil de servidor instalado no está disponible. Restaura la instalación anterior antes de cambiar de perfil.'})
+REVIEWED['pt'].update({'Patch-Y server': 'Servidor do Patch-Y', 'Generic / Other': 'Genérico / Outro', 'The installed server profile is unavailable. Restore the previous install before switching.': 'O perfil de servidor instalado não está disponível. Restaure a instalação anterior antes de trocar de perfil.'})
+REVIEWED['ko'].update({'Patch-Y server': 'Patch-Y 서버', 'Generic / Other': '일반 / 기타', 'The installed server profile is unavailable. Restore the previous install before switching.': '설치된 서버 프로필을 사용할 수 없습니다. 전환하기 전에 이전 설치를 복원하세요.'})
+REVIEWED['ru'].update({'Patch-Y server': 'Сервер Patch-Y', 'Generic / Other': 'Общий / Другой', 'The installed server profile is unavailable. Restore the previous install before switching.': 'Установленный профиль сервера недоступен. Перед переключением восстановите предыдущую установку.'})
+REVIEWED['zh-CN'].update({'Patch-Y server': 'Patch-Y 服务器', 'Generic / Other': '通用 / 其他', 'The installed server profile is unavailable. Restore the previous install before switching.': '已安装的服务器配置不可用。切换前请恢复上一次安装。'})
+REVIEWED['zh-TW'].update({'Patch-Y server': 'Patch-Y 伺服器', 'Generic / Other': '通用 / 其他', 'The installed server profile is unavailable. Restore the previous install before switching.': '已安裝的伺服器設定檔無法使用。切換前請還原上一次安裝。'})
 if __name__ == "__main__": main()

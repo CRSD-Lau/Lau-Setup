@@ -151,6 +151,15 @@ public sealed class SetupForm:Form {
     Label folderPlaceholder;
     readonly Color ink=Color.FromArgb(237,243,247),muted=Color.FromArgb(169,189,204),surface=Color.FromArgb(20,35,50),gold=Color.FromArgb(223,181,104);
     TextBox folder;Label detected,download,status,baseDescription;CheckBox spells,maps,basePatch,executable;Button browse,install,restore,cancel,copyDiagnostics;ProgressBar progress;ComboBox language;
+    ComboBox serverPicker;
+    readonly List<string> serverIds=new List<string>{Catalog.GenericServer};
+    string SelectedServer {get{return serverPicker==null?Catalog.GenericServer:serverIds[serverPicker.SelectedIndex];}}
+    void LocalizeServerPicker(){
+        if(serverPicker==null)return;
+        bool wasRefreshing=refreshing;refreshing=true;
+        serverPicker.AccessibleName=Ui.T("Patch-Y server");
+        serverPicker.Items[0]=Ui.T("Generic / Other");refreshing=wasRefreshing;
+    }
     FlowLayoutPanel[] pages;Label[] stepLabels;Label reviewFolder,reviewChoices,reviewIncluded,reviewWarning;Button back,next;int step;bool navigationBlocked,previewing;
     protected override bool ShowWithoutActivation { get { return previewing; } }
     ClientInfo client;InstallPlan plan;CancellationTokenSource cancellation;bool busy,refreshing,recoveryOnly,choicesDirty;string lastError;DiagnosticFailure lastFailure;
@@ -168,7 +177,7 @@ public sealed class SetupForm:Form {
         foreach(Control child in control.Controls)RefreshUiFont(child,family);
     }
     internal void ChangeLanguage(string choice,bool persist){
-        Ui.Select(choice,persist);SuspendLayout();RefreshUiFont(this,UiFont);TranslateControls(this);UpdateReview();language.Refresh();folder.AccessibleName=Ui.T("Game folder");folderTip.SetToolTip(folder,Ui.T("Choose the folder containing WoW.exe. Do not choose the Data folder."));folderTip.SetToolTip(folderPlaceholder,Ui.T("Choose the folder containing WoW.exe. Do not choose the Data folder."));ResumeLayout(true);
+        Ui.Select(choice,persist);SuspendLayout();RefreshUiFont(this,UiFont);TranslateControls(this);LocalizeServerPicker();UpdateReview();language.Refresh();folder.AccessibleName=Ui.T("Game folder");folderTip.SetToolTip(folder,Ui.T("Choose the folder containing WoW.exe. Do not choose the Data folder."));folderTip.SetToolTip(folderPlaceholder,Ui.T("Choose the folder containing WoW.exe. Do not choose the Data folder."));ResumeLayout(true);
         if(!String.IsNullOrEmpty(Ui.LastPreferenceError))SetText(status,"This language is active for this session, but the preference could not be saved.");
     }
     public SetupForm(Catalog catalog) {
@@ -217,6 +226,17 @@ public sealed class SetupForm:Form {
         AddPage(1,Label("Enhanced Consecration is included in the standard Patch-Y visuals.",11,FontStyle.Regular,muted),50);
         spells=Check("New spell visuals  ·  available with HD models",false);spells.Enabled=false;AddOption(spells,Label("Adds upgraded spell effects. Requires an existing HD model client.",10,FontStyle.Regular,muted));
         maps=Check("Upgrade maps and minimap  ·  optional extra download",false);AddOption(maps,Label("Lau's maps and minimaps plus Trimitor's dungeon, raid and cave maps. Includes WDM support addons. Loading screens are separate.",10,FontStyle.Regular,muted));
+        if(catalog.ServerProfiles!=null&&catalog.ServerProfiles.Count>0){
+            AddPage(1,Label("Patch-Y server",11,FontStyle.Bold,ink),32);
+            serverPicker=new ComboBox{Name="patchYServer",DropDownStyle=ComboBoxStyle.DropDownList,BackColor=surface,ForeColor=ink};
+            serverPicker.Items.Add(Ui.T("Generic / Other"));
+            foreach(var key in catalog.ServerProfiles.Keys.OrderBy(x=>x,StringComparer.Ordinal)){
+                serverIds.Add(key);serverPicker.Items.Add(catalog.ServerProfiles[key]);
+            }
+            serverPicker.SelectedIndex=0;LocalizeServerPicker();
+            serverPicker.SelectedIndexChanged+=ChoicesChanged;
+            AddPage(1,serverPicker,36);
+        }
         AddPage(1,VisualsLink(),50);
         AddPage(2,Label("Review your choices before installing.",23,FontStyle.Bold,ink),70);
         AddPage(2,VisualsLink(),46);
@@ -264,7 +284,11 @@ public sealed class SetupForm:Form {
         SetText(reviewFolder,"Folder: {0}",folder.Text);
         SetText(reviewIncluded,"Selected release: {0}\nPatch-Y: {1}  ·  {2}\nWoW.exe: {3}\nLoading screens and artwork (Patch-Q): {4}",SetupDiagnostics.ReleaseState(plan),SetupDiagnostics.PatchYState(plan),client==null?Language("enUS"):Language(client.Locale),SetupDiagnostics.OptionState(plan,"Executable",executable.Checked),SetupDiagnostics.OptionState(plan,"LoadingQ-",executable.Checked));
         reviewWarning.Visible=plan!=null&&plan.Warnings.Count>0;if(reviewWarning.Visible)SetText(reviewWarning,"Unrecognized Patch-V kept in Data. Compatibility could not be verified. You can continue installing; this file will not be changed.");
-        var choices=new List<string>{Ui.T("Patch-Y (Lau’s version)"),Ui.T("Enhanced Consecration")};if(spells.Checked)choices.Add(Ui.T("New Spells"));if(maps.Checked)choices.Add(Ui.T("Map Upgrade"));if(executable.Checked)choices.Add(Ui.T("Compatible WoW.exe + loading screens"));SetText(reviewChoices,"Your choices: {0}",String.Join(" + ",choices));
+        var choices=new List<string>{Ui.T("Patch-Y (Lau’s version)"),Ui.T("Enhanced Consecration")};if(spells.Checked)choices.Add(Ui.T("New Spells"));if(maps.Checked)choices.Add(Ui.T("Map Upgrade"));if(executable.Checked)choices.Add(Ui.T("Compatible WoW.exe + loading screens"));if(serverPicker!=null&&serverPicker.SelectedIndex>=0){
+            choices.Add(serverPicker.Text);
+            if(!choicesDirty&&plan!=null&&plan.PatchYAssetId!=null)choices.Add(plan.PatchYAssetId);
+        }
+        SetText(reviewChoices,"Your choices: {0}",String.Join(" + ",choices));
     }
     void ShowStep(int value){
         step=value;for(int i=0;i<pages.Length;i++){pages[i].Visible=i==step;((WizardStep)stepLabels[i]).Current=step+1;stepLabels[i].ForeColor=i==step?ink:muted;stepLabels[i].Invalidate();}pages[step].BringToFront();UpdateReview();UpdateNavigation();
@@ -315,12 +339,19 @@ public sealed class SetupForm:Form {
             SetText(download,"Restore is available even if the game executable is missing.");
             SetText(status,"Click Restore previous install to recover your game files.");return;
         }
-        client=await Task.Run(()=>Client.Inspect(root,catalog));UpdateClientDisplay();refreshing=true;spells.Checked=false;refreshing=false;
+        client=await Task.Run(()=>Client.Inspect(root,catalog));UpdateClientDisplay();if(recoveryOnly)return;
         SetText(status,"Ready. A verified backup is created before any game files change.");
     }
     void UpdateClientDisplay(){
         SetText(baseDescription,client.Hd?"Your client has HD models active. The appropriate Patch-Y HD version will be installed.":"Your client does not have HD models active. The appropriate Patch-Y Non-HD version will be installed.");
         folder.Text=client.Root;SetText(basePatch,client.Hd?"Patch-Y HD":"Patch-Y Non-HD");SetText(maps,client.MapsInstalled?"Map upgrade detected — update or repair included":"Upgrade maps and minimap  ·  optional extra download");refreshing=true;spells.Checked=false;maps.Checked=client.MapsInstalled;refreshing=false;
+        string saved=Transaction.InstalledServer(client.Root);
+        if(!serverIds.Contains(saved)){
+            recoveryOnly=true;plan=null;
+            SetText(status,"The installed server profile is unavailable. Restore the previous install before switching.");
+            return;
+        }
+        if(serverPicker!=null){refreshing=true;serverPicker.SelectedIndex=serverIds.IndexOf(saved);refreshing=false;}
         SetText(detected,"{0}  ·  {1}  ·  Build 12340",Language(client.Locale),client.Hd?Phrase("HD models detected"):Phrase("Original models detected"));
     }
     void UpdatePlanDisplay(){string state=SetupDiagnostics.ReleaseState(plan);SetText(install,state==Ui.T("Repair")?"Repair installation":state==Ui.T("Update or repair")?"Update or repair":"Install upgrade");if(plan.Operations.Count==0)SetText(download,"Your selected release {0} is already installed.",catalog.Version);else SetText(download,"Download up to {0}  ·  {1}",FormatSize(plan.DownloadBytes),plan.Maps?Phrase("Upgraded maps included"):Phrase("Existing maps kept"));UpdateReview();}
@@ -329,7 +360,7 @@ public sealed class SetupForm:Form {
         if(refreshing||busy||client==null||recoveryOnly)return;SetBusy(true);progress.Visible=true;progress.Style=ProgressBarStyle.Marquee;SetText(status,"Checking installed files…");
         try {
             bool newSpells=spells.Checked,includeMaps=maps.Checked,includeExecutable=executable.Checked,includeArtwork=executable.Checked;
-            plan=await Task.Run(()=>InstallPlan.Build(client,catalog,newSpells,true,includeMaps,default(CancellationToken),includeExecutable,includeArtwork));
+            string server=SelectedServer;plan=await Task.Run(()=>InstallPlan.Build(client,catalog,newSpells,true,includeMaps,default(CancellationToken),includeExecutable,includeArtwork,server));
             choicesDirty=false;ClearError();UpdatePlanDisplay();
             SetText(status,Transaction.Pending(client.Root)!=null?"An interrupted install was found. Restore it before continuing.":(!newSpells?"Patch-S becomes .mpq.disabled. Any older disabled copy is preserved separately. Restore previous install reverses the change.":"Ready. A verified backup is created before any game files change."));
             if(Transaction.Pending(client.Root)==null&&plan.Operations.Any(o=>o.ExtraPatch))SetText(status,"{0} extra upgrade patches will be backed up automatically in LauSetupBackups. Click Install upgrade to continue.",plan.Operations.Count(o=>o.ExtraPatch));
@@ -373,11 +404,11 @@ public sealed class SetupForm:Form {
     }
     internal async Task RestoreRecord(string record){
         SetBusy(true);plan=null;SetText(status,"Restoring your previous install…");
-        try{await Task.Run(()=>new Transaction(catalog,null,null).Restore(record));client=await Task.Run(()=>Client.Inspect(client.Root,catalog));recoveryOnly=false;UpdateClientDisplay();ShowStep(0);SetText(status,"Previous install restored and verified.");bool newSpells=spells.Checked,includeMaps=maps.Checked,includeExecutable=executable.Checked,includeArtwork=executable.Checked;plan=await Task.Run(()=>InstallPlan.Build(client,catalog,newSpells,true,includeMaps,default(CancellationToken),includeExecutable,includeArtwork));ClearError();UpdatePlanDisplay();ShowStep(0);}
+        try{await Task.Run(()=>new Transaction(catalog,null,null).Restore(record));client=await Task.Run(()=>Client.Inspect(client.Root,catalog));recoveryOnly=false;UpdateClientDisplay();ShowStep(0);if(recoveryOnly)return;SetText(status,"Previous install restored and verified.");bool newSpells=spells.Checked,includeMaps=maps.Checked,includeExecutable=executable.Checked,includeArtwork=executable.Checked;string server=SelectedServer;plan=await Task.Run(()=>InstallPlan.Build(client,catalog,newSpells,true,includeMaps,default(CancellationToken),includeExecutable,includeArtwork,server));ClearError();UpdatePlanDisplay();ShowStep(0);}
         catch(Exception ex){ShowError(ex,false,DiagnosticStage.Restore);}finally{SetBusy(false);}
     }
     void SetBusy(bool value) {
-        busy=value;executable.Enabled=!value&&!recoveryOnly;language.Enabled=true;browse.Enabled=!value;spells.Enabled=!value&&!recoveryOnly&&client!=null&&client.Hd;maps.Enabled=!value&&!recoveryOnly&&client!=null&&!client.MapsInstalled;restore.Enabled=false;navigationBlocked=false;
+        busy=value;if(serverPicker!=null)serverPicker.Enabled=!value&&!recoveryOnly;executable.Enabled=!value&&!recoveryOnly;language.Enabled=true;browse.Enabled=!value;spells.Enabled=!value&&!recoveryOnly&&client!=null&&client.Hd;maps.Enabled=!value&&!recoveryOnly&&client!=null&&!client.MapsInstalled;restore.Enabled=false;navigationBlocked=false;
         if(!value&&client!=null)try{restore.Enabled=Transaction.Journals(client.Root).Any(f=>new[]{"STAGING","COMMITTING","RESTORING","RECOVERY_REQUIRED","INSTALLED"}.Contains(Transaction.Status(f)));navigationBlocked=Transaction.Pending(client.Root)!=null;}catch(Exception ex){navigationBlocked=true;SetMessage(status,ex.Message);}
         UpdateReview();UpdateNavigation();
     }
