@@ -8,7 +8,7 @@ This handoff covers issues [#10](https://github.com/CRSD-Lau/Lau-Setup/issues/10
 
 ## Project Reforged: #50
 
-The upstream [module/download page](https://projectreforged.github.io/wotlk/downloads/) and [current release page](https://projectreforged.github.io/wotlk/) were checked on December 21, 2026. The release page identifies v1.7.2. These are the consequential differences:
+The upstream [module/download page](https://projectreforged.github.io/wotlk/downloads/) and [current release page](https://projectreforged.github.io/wotlk/) were checked on December 21, 2026. The release page identifies v1.7.2. The module names overlap with Lau's files.
 
 | Component | Project Reforged | Lau Setup assumption |
 | --- | --- | --- |
@@ -26,11 +26,11 @@ To evaluate a combination, provide the exact Reforged version, selected modules 
 
 ## Portuguese game support: #14
 
-Separate the three features:
+Portuguese support has three separate parts.
 
 1. Brazilian Portuguese installer/documentation text already exists.
 2. Since Setup 1.4.1, installed `ptBR` clients can receive the verified English visual layer while retaining their configured client locale. `build/catalog.json` maps `ptBR` to `enUS`; see [the 1.4.1 scope and validation boundary](RELEASE-1.4.1.md).
-3. Supplying a Portuguese game translation, resolving a separate `localeUI`, and verifying Trimitor's alternate executable remain open. `Client.Inspect` currently reads `SET locale`; the catalog does not contain a Portuguese visual-text payload.
+3. The [installer source](CLIENT-LOCALE-DETECTION.md) now resolves an explicit `localeUI` first and leaves the server locale unchanged. Portuguese game translation and compatibility with Trimitor’s alternate executable still need validation. The release catalog has no Portuguese visual-text payload.
 
 The [public multi-locale proxy README at commit 8779c9d](https://github.com/Mapache-Warmane2077/WoW335aMultiLocaleProxy/blob/8779c9d0870fe463ef3a4db638185db2c1661e35/README_EN.md) describes a `dinput8.dll` approach using `SET locale` and explicitly supplies no translations or language packs. It is not evidence that Trimitor's `localeUI`/`wow_experimental.exe` package is compatible. No proxy was installed or adopted.
 
@@ -40,7 +40,7 @@ The next input is a direct download link to the exact original Trimitor package 
 
 Merged source changes preserve the validated expanded Wine prefix, reject ambiguous Steam-prefix fallback, and retain safe exception metadata in copied diagnostics. These are source changes, not evidence that the affected Fedora failure is reproduced or that a published ZIP includes them. Record the exact installer version used.
 
-Minimum reporter reply:
+The following details will help reproduce the failure.
 
 ```text
 Fedora version:
@@ -57,9 +57,9 @@ Do not request an environment dump, account folder, credentials or the entire ga
 
 ## OneDrive preparation failure: #49
 
-The issue already records a successful synthetic install, verify and restore in a OneDrive-managed Windows folder. Thus OneDrive alone is not an established cause. Reparse-point checks, cloud availability, permissions and path length remain hypotheses. New diagnostic fields preserve the failure stage, category, HRESULT and network status without changing file protections; older published versions may not include them.
+The [issue](https://github.com/CRSD-Lau/Lau-Setup/issues/49) already records a successful synthetic install, verify and restore in a OneDrive-managed Windows folder. Thus OneDrive alone is not an established cause. Reparse-point checks, cloud availability, permissions and path length remain hypotheses. New diagnostic fields preserve the failure stage, category, HRESULT and network status without changing file protections; older published versions may not include them.
 
-Minimum reporter reply:
+The following details will help reproduce the failure.
 
 ```text
 Windows version/build:

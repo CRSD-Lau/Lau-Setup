@@ -2,6 +2,7 @@
 
 <!-- Author: Neil Mitchell | Creator: Neil Mitchell | Last Modified By: Neil Mitchell -->
 
+- Add catalog-driven Patch-Y server selection, review and reversible profile changes. Only Generic / Other is available until a dedicated payload is verified.
 - Resolve an explicit `localeUI` before `locale` during client inspection. Require the selected language's existing files and catalog mapping. Preserve Config.wtf and its server-language setting. Reject malformed or duplicate declarations instead of silently inferring another language.
 - Add isolated locale inspection tests with a generated inert executable fixture. Portuguese translation and alternate executable compatibility still require the package evidence and acceptance tracked in issue 14. No DBC edits or payload changes.
 

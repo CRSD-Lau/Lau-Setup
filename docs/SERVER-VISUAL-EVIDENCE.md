@@ -14,14 +14,14 @@ were changed by this work. No DBC edits.
 | --- | --- | --- |
 | [#33 Meteor Strike](https://github.com/CRSD-Lau/Lau-Setup/issues/33) | The `server:wow_circle` label and `patch-y/servers.json` identify the reported server family as WoW Circle. The body still says the server is unknown. | Exact realm/build, 10H or 25H, client edition/locale, selected spell visuals, `/pyversion`, and repeated impacts showing the warning edge and outcome. Normal-mode comparison determines whether the mismatch is heroic-only. |
 | [#37 Twilight Cutter](https://github.com/CRSD-Lau/Lau-Setup/issues/37) | The same WoW Circle label and source profile record the reported faster cutter movement. There are no issue comments supplying measured timing. | The same realm/build and installation details, plus a complete warning/activation/rotation/end cycle and a control cycle without Patch-Y on that same realm. |
-| [#38 Server selection](https://github.com/CRSD-Lau/Lau-Setup/issues/38) | Contributor tooling already filters hash-guarded operations by `warmane` or `wowcircle`, separately from all six historical editions. This change adds a reserved `generic` development target with zero operations and rejects attempts to assign it an override. | Installer dropdown, preview, stored profile, switching cleanup, repair/uninstall fixtures and live acceptance of actual dedicated server payloads remain outstanding. No verified WoW Circle override is supplied by the current empty overlay manifests. |
+| [#38 Server selection](https://github.com/CRSD-Lau/Lau-Setup/issues/38) | Contributor tooling already filters hash-guarded operations by `warmane` or `wowcircle`, separately from all six historical editions. This change adds a reserved `generic` development target with zero operations and rejects attempts to assign it an override. | The installer supports catalog-driven selection and restore. Synthetic tests cover both paths. The current catalog has no validated dedicated server archives, so the selector stays hidden for this release. |
 | [#53 Golden ground texture](https://github.com/CRSD-Lau/Lau-Setup/issues/53) | The issue already contains a reference screenshot. Its asset URL is preserved below; no replacement screenshot is required merely to restate the report. | Spell/effect name or reproducible encounter/cast, server/realm and installed patch/visual edition. These identify the model and texture before any sharpening. |
 
 The existing [golden-effect screenshot](https://github.com/user-attachments/assets/a31d4815-53e9-4a3d-ae62-e21b80ea17ee)
 could not be rendered by the review's web image reader. Its pixels have not been
 used to identify the spell. Do not infer that it is Consecration from color alone.
 
-## Static starting points, not live findings
+## What the source files establish
 
 - `patch-y/baseline.json` is the immutable **3.0.9** contributor baseline. It lists
   `spells\pw_halionmeteor_ground.m2`, `spells\pw_halionmeteor_ring.m2` and their
@@ -52,7 +52,24 @@ manual clip of the triggering cast is sufficient; do not edit every gold ring
 or change geometry while searching. Compare any later candidate at matching
 camera distance/settings and preserve radius, transparency and animation.
 
-No new user preference is needed to continue implementing #38's installer
-plumbing. Its separate server-compatibility acceptance depends on the measured
-evidence and validated payloads above; it should not be closed by source-tool
-tests alone.
+## How the installer handles server profiles
+
+The default `generic` profile uses the shared release archive. The optional
+`ServerProfiles` object in the embedded catalog maps a stable ID to its display
+name. A validated dedicated profile needs six full, hash-pinned archives
+named `Y-server-<id>-<edition>`. Each combines the shared files with that
+server's verified changes. A profile cannot specify an install path.
+Each edition must have distinct bytes across profiles so a switch produces
+a real, reversible transaction.
+
+When a dedicated profile exists, the visuals page offers a server dropdown
+including Generic / Other. Review shows the choice and the selected archive.
+Both the root and localized Patch-Y copies are replaced through the usual
+backup transaction. Repair reuses the last installed profile. Restore follows
+the existing journal stack. Older records default to Generic / Other. When a
+previous profile is unavailable, Setup keeps Restore available and blocks
+silent changes to another profile.
+
+The six-edition fixtures use a synthetic realm. No dedicated profile has been
+published or certified. Before adding one, validate the HD and Non-HD assets,
+the affected encounter on the intended server, and the installed game files.

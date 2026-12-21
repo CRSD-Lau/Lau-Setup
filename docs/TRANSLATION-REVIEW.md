@@ -9,7 +9,7 @@ All human-review rows below remain unreviewed.
 
 ## Ready comparison packets
 
-Run `python tools/prepare_translation_review.py`, then open
+In a full Git checkout, run `python tools/prepare_translation_review.py`, then open
 `reports/native-review/index.html`. There are nine language packets, each with
 current English and the existing translation side by side for the three
 primary guides. This works offline and makes no translation-service requests.
