@@ -65,6 +65,10 @@ setup text only, not your game's language or files.
    WINEPREFIX="/absolute/path/to/your/existing/prefix" sh LauSetup.sh
 
    Replace the example path with your existing Wine prefix path.
+   If Steam supplies STEAM_COMPAT_DATA_PATH, WINEPREFIX must still be set
+   explicitly to the existing game prefix. Setup stops rather than silently
+   falling back to ~/.wine. This does not certify Steam/Proton support.
+   Setup passes the validated, expanded prefix path to its Wine child.
 
 5. Follow the same Game folder → Your visuals → Review → Finished wizard
    above. Use Next between steps; Install upgrade begins the update.

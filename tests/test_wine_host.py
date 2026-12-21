@@ -112,4 +112,44 @@ class HostTests(unittest.TestCase):
         self.assertIn('version not exposed',detected)
         self.assertEqual(len(warnings),2)
 
+class PrefixTests(unittest.TestCase):
+    def test_steam_without_explicit_prefix_never_falls_back(self):
+        with mock.patch.object(host.pathlib.Path,'home') as home:
+            with self.assertRaisesRegex(ValueError,'existing Wine prefix'):
+                host.select_prefix({'STEAM_COMPAT_DATA_PATH':'/steam/compatdata/123'})
+            home.assert_not_called()
+
+    def test_empty_prefix_is_rejected(self):
+        for value in ('', '   '):
+            with self.assertRaisesRegex(ValueError,'existing Wine prefix'):
+                host.select_prefix({'WINEPREFIX':value})
+
+    def test_default_existing_prefix_and_explicit_steam_prefix(self):
+        with tempfile.TemporaryDirectory() as temp:
+            home=pathlib.Path(temp);prefix=home/'.wine';prefix.mkdir();(prefix/'system.reg').write_text('#arch=win64')
+            with mock.patch.object(host.pathlib.Path,'home',return_value=home):
+                self.assertEqual(host.select_prefix({}),prefix)
+            self.assertEqual(host.select_prefix({'WINEPREFIX':str(prefix),'STEAM_COMPAT_DATA_PATH':'other'}),prefix)
+
+    def test_tilde_prefix_expands_before_validation(self):
+        with tempfile.TemporaryDirectory() as temp:
+            prefix=pathlib.Path(temp)/'game-prefix';prefix.mkdir();(prefix/'system.reg').write_text('#arch=win64')
+            with mock.patch.dict(host.os.environ,{'HOME':temp,'USERPROFILE':temp}):
+                self.assertEqual(host.select_prefix({'WINEPREFIX':'~/game-prefix'}),prefix)
+
+    def test_normalized_prefix_is_forwarded_only_to_child(self):
+        with mock.patch.object(host,'Guard') as guard, mock.patch.object(host,'server') as server, mock.patch.object(host.threading,'Thread'), mock.patch.object(host.subprocess,'call',return_value=7) as launch, mock.patch.dict(host.os.environ,{'WINEPREFIX':'~/game-prefix'},clear=True):
+            result=host.run(['wine','LauSetup.exe'],'en-US','/home/player/game-prefix')
+            self.assertEqual(result,7)
+            self.assertEqual(launch.call_args.kwargs['env']['WINEPREFIX'],'/home/player/game-prefix')
+            self.assertEqual(host.os.environ['WINEPREFIX'],'~/game-prefix')
+            server.return_value.shutdown.assert_called_once()
+            server.return_value.server_close.assert_called_once()
+            guard.return_value.close.assert_called_once()
+
+    def test_relative_and_missing_prefixes_rejected(self):
+        for value in ('relative-prefix',str(pathlib.Path(tempfile.gettempdir())/'lau-missing-prefix-example')):
+            with self.assertRaisesRegex(ValueError,'existing Wine prefix'):
+                host.select_prefix({'WINEPREFIX':value})
+
 if __name__=='__main__':unittest.main(verbosity=2)

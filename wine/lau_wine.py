@@ -258,12 +258,27 @@ def server(guard,secret):
     service.daemon_threads=True
     return service
 
-def run(command,language=None):
+def select_prefix(environment=None):
+    """Never silently substitute the default prefix for a Steam launch."""
+    environment=os.environ if environment is None else environment
+    selected=environment.get('WINEPREFIX')
+    if not selected and environment.get('STEAM_COMPAT_DATA_PATH'):
+        raise ValueError('Select an existing Wine prefix with WINEPREFIX. Set up Wine 11 and Wine Mono 10.4.1 first; Lau Setup does not alter your runtime.')
+    if selected is not None and not selected.strip():
+        raise ValueError('Select an existing Wine prefix with WINEPREFIX. Set up Wine 11 and Wine Mono 10.4.1 first; Lau Setup does not alter your runtime.')
+    prefix=pathlib.Path(selected if selected is not None else str(pathlib.Path.home()/'.wine')).expanduser()
+    if not prefix.is_absolute() or not (prefix/'system.reg').is_file():
+        raise ValueError('Select an existing Wine prefix with WINEPREFIX. Set up Wine 11 and Wine Mono 10.4.1 first; Lau Setup does not alter your runtime.')
+    return prefix
+
+
+def run(command,language=None,prefix=None):
     guard=Guard();secret=secrets.token_hex(32);service=server(guard,secret)
     threading.Thread(target=service.serve_forever,daemon=True).start()
     # Preserve the caller's prefix and other Wine settings. This is only a
     # child-process UI preference; no prefix registry value is touched.
     env=os.environ.copy();env['LAU_WINE_GUARD_PORT']=str(service.server_port);env['LAU_WINE_GUARD_TOKEN']=secret;env['LAU_UI_LANGUAGE']=language or ui_language()
+    if prefix is not None:env['WINEPREFIX']=str(prefix)
     try:return subprocess.call(command,env=env)
     finally:service.shutdown();service.server_close();guard.close()
 
@@ -272,9 +287,7 @@ def main(args=None):
     if sys.platform!='linux':raise ValueError('This launcher is for Linux with Wine.')
     if sys.version_info<(3,9):raise ValueError('Lau Setup requires Python 3.9 or newer for its Linux safety checks.')
     if os.geteuid()==0:raise ValueError('Run Lau Setup as your normal user, not root.')
-    prefix=pathlib.Path(os.environ.get('WINEPREFIX',str(pathlib.Path.home()/'.wine'))).expanduser()
-    if not prefix.is_absolute() or not (prefix/'system.reg').is_file():
-        raise ValueError('Select an existing Wine prefix with WINEPREFIX. Set up Wine 11 and Wine Mono 10.4.1 first; Lau Setup does not alter your runtime.')
+    prefix=select_prefix()
     with (prefix/'system.reg').open(encoding='utf-8',errors='replace') as registry:
         installed=registry.read(32*1024*1024+1)
     if len(installed)>32*1024*1024:raise ValueError('The Wine runtime registry is too large to inspect safely.')
@@ -288,7 +301,7 @@ def main(args=None):
     # Select WINEPREFIX before launch; never modify runtime packages or game launchers.
     # Forward the same validated plain argv to Ui.Initialize. `auto` resets
     # its saved choice there while this host-derived value remains available.
-    return run(['wine',str(exe)]+args,ui_language())
+    return run(['wine',str(exe)]+args,ui_language(),prefix)
 
 if __name__=='__main__':
     language=ui_language()
