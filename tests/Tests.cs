@@ -113,12 +113,75 @@ public static class Tests {
     static void Call(object value,string name,params object[] args){value.GetType().GetMethod(name,BindingFlags.Instance|BindingFlags.NonPublic).Invoke(value,args);}
     static void Pump(Task task){var until=DateTime.UtcNow.AddSeconds(90);while(!task.IsCompleted&&DateTime.UtcNow<until){Application.DoEvents();Thread.Sleep(10);}Check(task.IsCompleted,"UI task timed out");task.GetAwaiter().GetResult();}
     static void Idle(SetupForm form){var until=DateTime.UtcNow.AddSeconds(90);while((bool)Field(form,"busy")&&DateTime.UtcNow<until){Application.DoEvents();Thread.Sleep(10);}Check(!(bool)Field(form,"busy"),"UI operation timed out");Application.DoEvents();}
+    static Fixture LocaleFixture(string locale="enUS"){
+        var f=new Fixture(locale);File.Copy(realExe,Path.Combine(f.Root,"WoW.exe"),true);
+        Put(Path.Combine(f.Root,@"Data\common.mpq"),"fixture");
+        Put(Path.Combine(f.Root,@"Data\"+locale+@"\locale-"+locale+".mpq"),"fixture");return f;
+    }
+    static void ClientLocaleChecks(){
+        Test("All nine existing locale settings retain their language and exact settings bytes",()=>{
+            foreach(string locale in new Fixture().Catalog.Locales){
+                var f=LocaleFixture(locale);
+                foreach(string value in new[]{locale,locale.ToLowerInvariant(),locale.ToUpperInvariant()}){
+                    string config=Put(Path.Combine(f.Root,@"WTF\Config.wtf"),"SET locale \""+value+"\"\r\nSET gxResolution \"1920x1080\"\r\n");
+                    f.Before=f.Snapshot();Check(Client.Inspect(f.Root,f.Catalog).Locale==locale,"Legacy locale changed");f.Original();Check(File.Exists(config),"Config removed");
+                }
+            }
+        });
+        Test("Explicit localeUI chooses supported UI files and leaves server locale untouched",()=>{
+            foreach(string locale in new Fixture().Catalog.Locales){
+                var f=LocaleFixture(locale);
+                Put(Path.Combine(f.Root,@"Data\enUS\locale-enUS.mpq"),"server fixture");
+                foreach(string settings in new[]{"SET locale \"enUS\"\r\nSET localeUI \""+locale+"\"\r\n", "  set LOCALEUI \""+locale.ToUpperInvariant()+"\"\r\nSET locale \"enUS\"\r\n", "SET localeUI \""+locale+"\"\r\n"}){
+                    Put(Path.Combine(f.Root,@"WTF\Config.wtf"),settings);f.Before=f.Snapshot();
+                    Check(Client.Inspect(f.Root,f.Catalog).Locale==locale,"UI locale precedence failed");f.Original();
+                }
+            }
+        });
+        Test("Declared compatibility UI locales use only the catalog visual fallback",()=>{
+            foreach(string locale in new[]{"ptBR","enGB","itIT"}){
+                var f=LocaleFixture(locale);f.Catalog.ClientLocales.Add(locale);f.Catalog.VisualAssetLocales.Add(locale,"enUS");f.Catalog.Validate();
+                Put(Path.Combine(f.Root,@"Data\enUS\locale-enUS.mpq"),"server fixture");
+                Put(Path.Combine(f.Root,@"WTF\Config.wtf"),"SET locale \"enUS\"\r\nSET localeUI \""+locale+"\"\r\n");f.Before=f.Snapshot();
+                var inspected=Client.Inspect(f.Root,f.Catalog);Check(inspected.Locale==locale,"UI locale replaced by visual fallback");
+                var plan=InstallPlan.Build(inspected,f.Catalog,false,true,false,default(CancellationToken),false,true);
+                Check(plan.Operations.Any(o=>o.AssetId=="LoadingQ-enUS"&&o.Relative.Contains("\\"+locale+"\\")),"Catalog visual fallback not used in actual UI locale folder");
+                Check(!plan.Operations.Any(o=>o.AssetId=="Executable"),"Unselected executable changed");f.Original();
+            }
+        });
+        Test("Invalid ambiguous unsupported and missing UI settings fail without fallback",()=>{
+            var f=LocaleFixture();
+            foreach(string setting in new[]{"SET localeUI \"\"", "SET localeUI \"pt-BR\"", "SET localeUI ptBR", "SET localeUI", "SET localeUI \"enUS\" trailing", "SET locale \"\"\r\nSET localeUI \"enUS\""}){
+                Put(Path.Combine(f.Root,@"WTF\Config.wtf"),setting);f.Before=f.Snapshot();Fails(()=>Client.Inspect(f.Root,f.Catalog),"invalid");f.Original();
+            }
+            foreach(string setting in new[]{"SET localeUI \"enUS\"\r\nSET localeUI \"enUS\"", "SET locale \"enUS\"\r\nSET locale \"deDE\"\r\nSET localeUI \"enUS\""}){
+                Put(Path.Combine(f.Root,@"WTF\Config.wtf"),setting);Fails(()=>Client.Inspect(f.Root,f.Catalog),"ambiguous");
+            }
+            foreach(string ui in new[]{"xxXX","ptBR","deDE"}){
+                Put(Path.Combine(f.Root,@"WTF\Config.wtf"),"SET locale \"enUS\"\r\nSET localeUI \""+ui+"\"\r\n");f.Before=f.Snapshot();Fails(()=>Client.Inspect(f.Root,f.Catalog),"matching language files");f.Original();
+            }
+            File.Delete(Path.Combine(f.Root,@"WTF\Config.wtf"));Check(Client.Inspect(f.Root,f.Catalog).Locale=="enUS","Missing config inference changed");
+            Put(Path.Combine(f.Root,@"WTF\Config.wtf"),"SET gxResolution \"1920x1080\"\r\n");Check(Client.Inspect(f.Root,f.Catalog).Locale=="enUS","Absent settings inference changed");
+            Put(Path.Combine(f.Root,@"Data\deDE\locale-deDE.mpq"),"fixture");Fails(()=>Client.Inspect(f.Root,f.Catalog),"choose its language");
+            File.Delete(Path.Combine(f.Root,@"Data\enUS\locale-enUS.mpq"));File.Delete(Path.Combine(f.Root,@"Data\deDE\locale-deDE.mpq"));Fails(()=>Client.Inspect(f.Root,f.Catalog),"choose its language");
+        });
+        Test("HD detection requires the selected UI locale model companion",()=>{
+            var f=LocaleFixture("deDE");Put(Path.Combine(f.Root,@"Data\enUS\locale-enUS.mpq"),"server fixture");
+            Put(Path.Combine(f.Root,@"WTF\Config.wtf"),"SET locale \"enUS\"\r\nSET localeUI \"deDE\"\r\n");
+            Put(Path.Combine(f.Root,@"Data\patch-f.mpq"),"fixture");Put(Path.Combine(f.Root,@"Data\enUS\patch-enUS-F.MPQ"),"server fixture");
+            f.Before=f.Snapshot();Fails(()=>Client.Inspect(f.Root,f.Catalog),"incomplete");f.Original();
+            Put(Path.Combine(f.Root,@"Data\deDE\patch-deDE-F.MPQ"),"UI fixture");f.Before=f.Snapshot();
+            var inspected=Client.Inspect(f.Root,f.Catalog);Check(inspected.Locale=="deDE"&&inspected.Hd,"UI model companion not selected");f.Original();
+        });
+    }
     [STAThread] public static int Main(string[] args){
         if(args.Length==1&&args[0]=="--diagnostics"){DiagnosticsTests.Run();return 0;}
         if(args.Length==1&&args[0]=="--hold"){Thread.Sleep(20000);return 0;}
         work=Path.GetFullPath(args[0]);realExe=Path.GetFullPath(args[1]);Directory.CreateDirectory(work);
         try {
+            if(args.Length==3&&args[2]=="--client-locales"){ClientLocaleChecks();Console.WriteLine("ALL PASS "+passed);return 0;}
             Test("Privacy-safe failure diagnostics",()=>DiagnosticsTests.Run());
+            ClientLocaleChecks();
             Application.EnableVisualStyles();Application.SetCompatibleTextRenderingDefault(false);
             Test("Interface locale resolution, persistence and live switching",()=>LocalizationTests.Run(work));
             Ui.Initialize("en-US",false);

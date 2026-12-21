@@ -239,9 +239,20 @@ public static class Client {
         }
         string config=SafePaths.Under(root,@"WTF\Config.wtf");string locale=null;
         if(File.Exists(config)) {
-            var matches=Regex.Matches(File.ReadAllText(config),"(?m)^SET locale \"([A-Za-z]{4})\"\\s*$");
-            if(matches.Count>1) throw new IOException("The client language settings are ambiguous.");
-            if(matches.Count==1) { string configured=matches[0].Groups[1].Value;locale=catalog.ClientLocales.FirstOrDefault(l=>l.Equals(configured,StringComparison.OrdinalIgnoreCase))??configured; }
+            var settings=new Dictionary<string,string>(StringComparer.OrdinalIgnoreCase);
+            foreach(string line in File.ReadAllLines(config)) {
+                // localeUI selects client assets while locale can select server text.
+                // An explicit invalid UI setting must never silently select another folder.
+                if(!Regex.IsMatch(line,@"^\s*SET\s+locale(?:UI)?\b",RegexOptions.IgnoreCase))continue;
+                var match=Regex.Match(line,"^\\s*SET\\s+(localeUI|locale)\\s+\"([A-Za-z]{4})\"\\s*$",RegexOptions.IgnoreCase);
+                if(!match.Success)throw new IOException("The client language settings are invalid.");
+                string key=match.Groups[1].Value;
+                if(settings.ContainsKey(key))throw new IOException("The client language settings are ambiguous.");
+                settings.Add(key,match.Groups[2].Value);
+            }
+            string configured;
+            if(settings.TryGetValue("localeUI",out configured)||settings.TryGetValue("locale",out configured))
+                locale=catalog.ClientLocales.FirstOrDefault(l=>l.Equals(configured,StringComparison.OrdinalIgnoreCase))??configured;
         }
         if(locale==null) {
             var candidates=catalog.ClientLocales.Where(l=>File.Exists(SafePaths.Under(root,@"Data\"+l+@"\locale-"+l+".mpq"))).ToArray();

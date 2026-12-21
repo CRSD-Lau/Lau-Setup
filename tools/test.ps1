@@ -1,8 +1,9 @@
 # Author, Creator, Last Modified By: Neil Mitchell
-param([string]$ClientExecutable,[switch]$CompileOnly,[switch]$DiagnosticsOnly)
+param([string]$ClientExecutable,[switch]$CompileOnly,[switch]$DiagnosticsOnly,[switch]$ClientLocaleOnly)
 $ErrorActionPreference='Stop'
 $project=Split-Path -Parent $PSScriptRoot
 $compiler='C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe'
+[IO.Directory]::CreateDirectory((Join-Path $project 'build'))|Out-Null
 $testArgs=@('/nologo','/target:exe','/main:Tests','/platform:anycpu','/optimize+','/warnaserror+','/warn:4',"/out:$project\build\Tests.exe",'/reference:System.dll','/reference:System.Core.dll','/reference:System.Web.Extensions.dll','/reference:System.Drawing.dll','/reference:System.Windows.Forms.dll',"$project\app\AssemblyInfo.cs","$project\app\Core.cs","$project\app\MpqScan.cs","$project\app\MapAddons.cs","$project\app\Downloader.cs","$project\app\Main.cs","$project\tests\Tests.cs","$project\tests\DiagnosticsTests.cs")
 $testArgs += @("$project\app\Localization.cs","$project\tests\LocalizationTests.cs","/resource:$project\app\translations.json,LauSetup.Translations.json")
 & $compiler @testArgs
@@ -11,6 +12,25 @@ if($CompileOnly){return}
 if($DiagnosticsOnly){
     & "$project\build\Tests.exe" --diagnostics
     if($LASTEXITCODE-ne 0){throw 'Focused diagnostic tests failed.'}
+    return
+}
+if($ClientLocaleOnly){
+    $localeOutput=Join-Path $project ('reports\client-locales-'+(Get-Date -Format 'yyyyMMdd-HHmmss'))
+    [IO.Directory]::CreateDirectory($localeOutput)|Out-Null
+    $fixtureSource=Join-Path $localeOutput 'SyntheticLocaleClient.cs'
+    $fixtureExe=Join-Path $project 'build\SyntheticLocaleClient.exe'
+    @'
+// Author, Creator, Last Modified By: Neil Mitchell
+using System.Reflection;
+[assembly: AssemblyFileVersion("3.3.5.12340")]
+[assembly: AssemblyCompany("Neil Mitchell")]
+public static class SyntheticLocaleClient { public static void Main() {} }
+'@ | Set-Content -LiteralPath $fixtureSource -Encoding utf8
+    & $compiler /nologo /target:exe /platform:x86 "/out:$fixtureExe" $fixtureSource
+    if($LASTEXITCODE-ne 0){throw 'Synthetic locale fixture build failed.'}
+    & "$project\build\Tests.exe" $localeOutput $fixtureExe --client-locales
+    if($LASTEXITCODE-ne 0){throw "Locale tests failed. Evidence: $localeOutput"}
+    Write-Output "Evidence: $localeOutput"
     return
 }
 $source=if($ClientExecutable){[IO.Path]::GetFullPath($ClientExecutable)}elseif(Test-Path -LiteralPath "$project\build\source-index.json"){(Get-Content -LiteralPath "$project\build\source-index.json" -Raw|ConvertFrom-Json).sources.Executable}else{throw 'Pass -ClientExecutable with a WoW 3.3.5a build 12340 executable. Tests copy it into isolated fixtures.'}
