@@ -57,6 +57,8 @@ Do not request an environment dump, account folder, credentials or the entire ga
 
 ## OneDrive preparation failure: #49
 
+An isolated long-path test exposed a Windows backup failure. The old installer could exceed the path limit during staging and hit it again during cleanup. The updated source shortens new transaction names and checks the required path lengths before installing. Existing backup records retain their original layout. This reproduces a separate path-length fault. It does not identify the cause of the reported folder-selection failure.
+
 The [issue](https://github.com/CRSD-Lau/Lau-Setup/issues/49) already records a successful synthetic install, verify and restore in a OneDrive-managed Windows folder. Thus OneDrive alone is not an established cause. Reparse-point checks, cloud availability, permissions and path length remain hypotheses. New diagnostic fields preserve the failure stage, category, HRESULT and network status without changing file protections; older published versions may not include them.
 
 The following details will help reproduce the failure.
