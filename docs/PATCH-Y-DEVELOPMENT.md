@@ -59,7 +59,11 @@ Every operation also requires a non-empty `servers` list using IDs from
 its `targetType` makes that distinction explicit. Targeting is independent
 from the six visual editions: do not apply one target's DBC IDs, timing
 assumptions or geometry to another merely because both run client build 12340.
-The current registered targets are `warmane` and `wowcircle`. WoW Circle's
+The registered server targets are `warmane` and `wowcircle`. The `generic`
+(**Generic / Other**) development target always selects zero overlay operations;
+operations cannot name it. It retains the shared 3.0.9 contributor baseline,
+not a universally validated encounter configuration. This does not add an
+installer dropdown or published server-specific bundles. WoW Circle's
 faster Halion twilight cutters and larger meteor-strike fire radiuses are
 documented differences; exact values still require evidence for the exact
 server or realm/build tested. If a PR needs another target, add a narrowly
