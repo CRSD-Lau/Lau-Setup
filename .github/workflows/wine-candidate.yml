@@ -29,7 +29,10 @@ jobs:
       exe: ${{ steps.hashes.outputs.exe }}
       zip: ${{ steps.hashes.outputs.zip }}
       probe: ${{ steps.hashes.outputs.probe }}
+      translations: ${{ steps.hashes.outputs.translations }}
     steps:
+      - name: Use repository source bytes on both runners
+        run: git config --global core.autocrlf false
       - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
         with:
           persist-credentials: false
@@ -53,6 +56,8 @@ jobs:
           "exe=$exe" >> $env:GITHUB_OUTPUT
           "zip=$zip" >> $env:GITHUB_OUTPUT
           "probe=$probe" >> $env:GITHUB_OUTPUT
+          $translations = (Get-FileHash app/translations.json -Algorithm SHA256).Hash.ToLower()
+          "translations=$translations" >> $env:GITHUB_OUTPUT
           Write-Output "EXE SHA256 $exe"
           Write-Output "ZIP SHA256 $zip"
           Write-Output "PROBE SHA256 $probe"
@@ -72,6 +77,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
+      - name: Use repository source bytes on both runners
+        run: git config --global core.autocrlf false
       - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
         with:
           persist-credentials: false
@@ -90,8 +97,9 @@ jobs:
           EXE_SHA: ${{ needs.build.outputs.exe }}
           ZIP_SHA: ${{ needs.build.outputs.zip }}
           PROBE_SHA: ${{ needs.build.outputs.probe }}
+          TRANSLATIONS_SHA: ${{ needs.build.outputs.translations }}
         run: |
-          printf '%s  %s\n' "$EXE_SHA" dist/universal-1.2.0/LauSetup.exe "$ZIP_SHA" dist/universal-1.2.0/LauSetup.zip "$PROBE_SHA" build/LocalizationTests.exe | sha256sum -c -
+          printf '%s  %s\n' "$EXE_SHA" dist/universal-1.2.0/LauSetup.exe "$ZIP_SHA" dist/universal-1.2.0/LauSetup.zip "$PROBE_SHA" build/LocalizationTests.exe "$TRANSLATIONS_SHA" app/translations.json | sha256sum -c -
       - name: Install official Wine and desktop-test packages
         shell: bash
         run: |
