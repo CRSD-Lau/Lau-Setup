@@ -1,0 +1,129 @@
+# Author, Creator and Last Modified By: Neil Mitchell
+name: Packaged installer Wine acceptance
+
+on:
+  pull_request:
+    paths:
+      - 'app/**'
+      - 'build/catalog.json'
+      - 'wine/**'
+      - 'tools/build.ps1'
+      - 'tools/package_universal.py'
+      - 'tools/test_localization.ps1'
+      - 'tools/test_universal_wine.py'
+      - '.github/workflows/wine-candidate.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lau-wine-candidate-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    if: github.event.repository.private == false && github.event.pull_request.head.repo.full_name == github.repository && startsWith(github.head_ref, 'codex/installer-')
+    runs-on: windows-2025
+    timeout-minutes: 10
+    outputs:
+      exe: ${{ steps.hashes.outputs.exe }}
+      zip: ${{ steps.hashes.outputs.zip }}
+      probe: ${{ steps.hashes.outputs.probe }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805325da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.11'
+      - name: Compile and package the candidate
+        shell: pwsh
+        run: |
+          .\tools\build.ps1 -Release -OutputDirectory dist/universal-1.2.0
+          python tools/package_universal.py --exe dist/universal-1.2.0/LauSetup.exe --output dist/universal-1.2.0/LauSetup.zip
+          if ($LASTEXITCODE -ne 0) { throw 'Package verification failed' }
+          .\tools\test_localization.ps1 -CompileOnly
+      - name: Record exact candidate hashes
+        id: hashes
+        shell: pwsh
+        run: |
+          $exe = (Get-FileHash dist/universal-1.2.0/LauSetup.exe -Algorithm SHA256).Hash.ToLower()
+          $zip = (Get-FileHash dist/universal-1.2.0/LauSetup.zip -Algorithm SHA256).Hash.ToLower()
+          $probe = (Get-FileHash build/LocalizationTests.exe -Algorithm SHA256).Hash.ToLower()
+          "exe=$exe" >> $env:GITHUB_OUTPUT
+          "zip=$zip" >> $env:GITHUB_OUTPUT
+          "probe=$probe" >> $env:GITHUB_OUTPUT
+          Write-Output "EXE SHA256 $exe"
+          Write-Output "ZIP SHA256 $zip"
+          Write-Output "PROBE SHA256 $probe"
+      # Temporary, unique same-run transfer only. Less than 3 MB, no game
+      # files, credentials, personal data, release publication or paid runner.
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            dist/universal-1.2.0/LauSetup.exe
+            dist/universal-1.2.0/LauSetup.zip
+            build/LocalizationTests.exe
+          key: lau-wine-candidate-${{ github.run_id }}-${{ github.run_attempt }}-${{ github.sha }}
+          enableCrossOsArchive: true
+
+  runtime:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805325da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            dist/universal-1.2.0/LauSetup.exe
+            dist/universal-1.2.0/LauSetup.zip
+            build/LocalizationTests.exe
+          key: lau-wine-candidate-${{ github.run_id }}-${{ github.run_attempt }}-${{ github.sha }}
+          enableCrossOsArchive: true
+          fail-on-cache-miss: true
+      - name: Verify transferred bytes before execution
+        shell: bash
+        env:
+          EXE_SHA: ${{ needs.build.outputs.exe }}
+          ZIP_SHA: ${{ needs.build.outputs.zip }}
+          PROBE_SHA: ${{ needs.build.outputs.probe }}
+        run: |
+          printf '%s  %s\n' "$EXE_SHA" dist/universal-1.2.0/LauSetup.exe "$ZIP_SHA" dist/universal-1.2.0/LauSetup.zip "$PROBE_SHA" build/LocalizationTests.exe | sha256sum -c -
+      - name: Install official Wine and desktop-test packages
+        shell: bash
+        run: |
+          sudo dpkg --add-architecture i386
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends wine wine64 wine32:i386 xvfb xauth x11-utils fonts-noto-cjk fonts-liberation
+          wine --version
+      - name: Run isolated normal-user packaged Wine previews and preference tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(id -u)" -ne 0
+          export LAU_PROJECT="$GITHUB_WORKSPACE"
+          export WINEPREFIX="$RUNNER_TEMP/lau-candidate-wine"
+          test ! -e "$WINEPREFIX"
+          export WINEARCH=win64
+          export WINEDEBUG=-all
+          export DISPLAY=:99
+          Xvfb "$DISPLAY" -screen 0 1920x1080x24 -nolisten tcp &
+          xvfb_pid=$!
+          trap 'wineserver -k || true; kill "$xvfb_pid" || true' EXIT
+          for try in $(seq 1 30); do
+            if xdpyinfo -display "$DISPLAY" >/dev/null 2>&1; then break; fi
+            sleep 1
+          done
+          xdpyinfo -display "$DISPLAY" >/dev/null
+          WINEDLLOVERRIDES="mscoree,mshtml=" wineboot -u
+          mono_msi="$RUNNER_TEMP/wine-mono-10.4.1-x86.msi"
+          curl --fail --location --silent --show-error --output "$mono_msi" https://github.com/wine-mono/wine-mono/releases/download/wine-mono-10.4.1/wine-mono-10.4.1-x86.msi
+          echo "071f4b2887e1c97a11d791ff3d65be9429eed6dec4c2708888bfd546ba358e23  $mono_msi" | sha256sum -c -
+          WINEDLLOVERRIDES="mshtml=" wine msiexec /i "$mono_msi" /qn
+          wineserver -w
+          grep -F '"DisplayName"="Wine Mono Runtime"' "$WINEPREFIX/system.reg"
+          grep -F '"DisplayVersion"="10.4.1"' "$WINEPREFIX/system.reg"
+          python3 tools/test_universal_wine.py
