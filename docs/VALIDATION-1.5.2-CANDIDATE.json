@@ -1,0 +1,204 @@
+{
+  "Author": "Neil Mitchell",
+  "Creator": "Neil Mitchell",
+  "LastModifiedBy": "Neil Mitchell",
+  "installerVersion": "1.5.2",
+  "gameVersion": "3.1.0",
+  "date": "2026-12-23",
+  "sourceBase": "a14395ff9b375efb28a6f4e10eb52d451d1becab",
+  "status": "UNPUBLISHED_CANDIDATE_WINDOWS_AND_WINE_9_AND_11_RUNTIME_PREVIEWS_PASS",
+  "scope": "Installer-only; game catalog byte identities and paths unchanged, only InstallerVersion differs. No new DBC/MPQ/model/texture/game assets.",
+  "windows": {
+    "status": "PASS",
+    "installerCases": 94,
+    "fixture": {
+      "source": "Fresh download of released catalog-pinned WoW 3.3.5a build 12340 executable; verified and copied, never executed",
+      "bytes": 7705600,
+      "sha256": "4218fef354f875d1d27aae9cc6a93c75aaadaa1f0beea1204172793cd39e0505"
+    },
+    "fixtureReportSha256": "ba1173f1514ff8eee82ee09852a539fe2af1ce82f7ff62cd341fa8cae129beee",
+    "previews": {
+      "status": "PASS",
+      "count": 50,
+      "languages": 10,
+      "textOverflow": 0,
+      "preferenceUnchanged": true,
+      "reportSha256": "cf3cde2b68e85f8bdacf7c2d63c9e64ccf7e6538a4d443a0e349c02c56242009"
+    },
+    "focusedCi": {
+      "status": "PASS",
+      "groups": 12,
+      "url": "https://github.com/CRSD-Lau/Lau-Setup/actions/runs/51376042341"
+    },
+    "clientData": "Disposable transaction and synthetic preview fixtures only; no live game/client/account state touched.",
+    "relativeFixtureDirectory": {
+      "status": "PASS",
+      "groups": 5,
+      "detail": "Relative fixture path resolves from the PowerShell working location even when the caller is outside the repository."
+    },
+    "ciTestedZipPreviews": {
+      "status": "PASS",
+      "candidateZipSha256": "2ca3efe81294c2734f909292cd881bb99acd03ac0971bdf21ea2f2a13f987b7f",
+      "count": 50,
+      "languages": 10,
+      "textOverflow": 0,
+      "preferenceUnchanged": true,
+      "reportSha256": "cf3cde2b68e85f8bdacf7c2d63c9e64ccf7e6538a4d443a0e349c02c56242009"
+    }
+  },
+  "python": {
+    "platformNeutral": {
+      "status": "PASS",
+      "run": 97,
+      "passed": 96,
+      "skipped": 1,
+      "failures": 0,
+      "errors": 0,
+      "skip": "Optional StormLib archive integration; unchanged game payload; this is not a new archive proof."
+    },
+    "wineHost": {
+      "status": "PASS",
+      "run": 25,
+      "url": "https://github.com/CRSD-Lau/Lau-Setup/actions/runs/51379919331",
+      "sourceHead": "0a86f4f29f36a43f6ad852b8f6bfece2beb0fbdf"
+    },
+    "wineRuntime": {
+      "status": "PASS_ON_WINE_9_COMPATIBILITY_WARNING_PATH",
+      "url": "https://github.com/CRSD-Lau/Lau-Setup/actions/runs/51379919366",
+      "runtimeJob": "https://github.com/CRSD-Lau/Lau-Setup/actions/runs/51379919366/job/158746973417",
+      "sourceHead": "0a86f4f29f36a43f6ad852b8f6bfece2beb0fbdf",
+      "testedMergeCommit": "06bc50c56bc2bbb3a008ce3f1540b38084bcb162",
+      "completedUtc": "2026-12-23T16:43:06Z",
+      "platform": "Ubuntu 24.04 normal user with isolated 64-bit Wine prefix, Xvfb and documented fonts",
+      "wine": "wine-9.0 (Ubuntu 9.0~repack-4build3)",
+      "mono": "10.4.1",
+      "monoMsiSha256": "071f4b2887e1c97a11d791ff3d65be9429eed6dec4c2708888bfd546ba358e23",
+      "monoRegistryVerified": true,
+      "exactTransferSha256Verified": true,
+      "ciExecutableSha256": "3113a941a6ff9f0de46e39912f2212bd8159ccef0345eb2902936a776edc7826",
+      "ciZipSha256": "4b4008dcbeb98a8c4f1ddb3f59543c8d61386a0aa273314f65dbc6e190caf4bc",
+      "ciLocalizationProbeSha256": "09ca311b9eba5c265217b271572b388e67ec74c4294b921294a265b1527f1903",
+      "previewStates": 21,
+      "cases": [
+        "en-US",
+        "de-DE",
+        "pt-BR",
+        "zh-TW",
+        "ko-KR",
+        "override-fr-FR",
+        "auto-pt-BR"
+      ],
+      "states": [
+        "initial",
+        "ready",
+        "busy"
+      ],
+      "normalUser": true,
+      "realWindowCapture": true,
+      "textOverflow": 0,
+      "cjkFontVerified": true,
+      "savedPreferenceUnchanged": true,
+      "localizationFixture": "PASS",
+      "successMarker": "NORMAL_USER_UNIVERSAL_WINE_PREVIEW_PASS",
+      "scope": "Existing launcher calls real installer preview mode. Validates compatibility warnings and localization; no actual game transaction or Fedora/Steam certification. CI package hashes differ from the separately built Windows test package.",
+      "baseline": "Separate candidate-specific Wine 11.0 / Mono 10.4.1 baseline also passed (wineBaselineRuntime below).",
+      "temporaryTransferCache": "Unique run cache 12639630741 (178066 bytes) removed after successful validation; absence verified."
+    },
+    "wineBaselineRuntime": {
+      "status": "PASS",
+      "url": "https://github.com/CRSD-Lau/Lau-Setup/actions/runs/51388849422",
+      "runtimeJob": "https://github.com/CRSD-Lau/Lau-Setup/actions/runs/51388849422/job/158778086286",
+      "sourceHead": "fb99f395150de000453c2de8b4cee21d6f01703b",
+      "testedMergeCommit": "0d40b216f1766e2e1f82abf3ec2124409961b017",
+      "completedUtc": "2026-12-23T17:05:28Z",
+      "platform": "Ubuntu 24.04 GitHub-hosted runner; isolated normal-user 64-bit Wine prefix; Xvfb real-window capture; documented fonts",
+      "wine": "11.0 (official signed WineHQ Noble package winehq-stable=11.0.0.0~noble-1)",
+      "mono": "10.4.1",
+      "monoRegistryVerified": true,
+      "monoMsiSha256": "071f4b2887e1c97a11d791ff3d65be9429eed6dec4c2708888bfd546ba358e23",
+      "exactTransferSha256Verified": true,
+      "ciExecutable": {
+        "bytes": 610816,
+        "sha256": "b14f29a1bff9d55cb1473d97ea01e553065ff9805c7edaf401a639488c62315a",
+        "authenticode": "NotSigned",
+        "fileVersion": "1.5.2.0",
+        "creator": "Neil Mitchell"
+      },
+      "ciZip": {
+        "bytes": 916262,
+        "sha256": "2ca3efe81294c2734f909292cd881bb99acd03ac0971bdf21ea2f2a13f987b7f",
+        "sourceReadback": "PASS: complete ZIP allowlist, entry metadata, shell mode, EXE and all four canonical source blobs."
+      },
+      "ciLocalizationProbeSha256": "bfcfbf33d9293d1292b28c8a41965896d599f3d049060056419c0a360214f441",
+      "previewStates": 21,
+      "normalUser": true,
+      "realWindowCapture": true,
+      "textOverflow": 0,
+      "cjkFontVerified": true,
+      "savedPreferenceUnchanged": true,
+      "localizationFixture": "PASS",
+      "successMarker": "NORMAL_USER_UNIVERSAL_WINE_PREVIEW_PASS",
+      "artifactDownloadedAndVerified": true,
+      "artifactId": 17685873240,
+      "temporaryTransferCache": "Unique run cache ID 12641953527 (178054 bytes) removed after validation; absence verified.",
+      "scope": "Packaged launcher previews, language persistence, and host checks only; no game transaction or field-report reproduction."
+    }
+  },
+  "candidatePackage": {
+    "executable": {
+      "bytes": 612864,
+      "sha256": "699ad5a7ef50c737eb983e9699ffdd3581fbf19322dad378bd6dd53fe7d1e58d",
+      "fileVersion": "1.5.2.0",
+      "product": "Lau Setup",
+      "creator": "Neil Mitchell"
+    },
+    "zip": {
+      "bytes": 920996,
+      "sha256": "7b36178cdc800a150209c8b6f404995fc40f010bd687e4b3dbdf0d9b41825665",
+      "layout": "Five required entries only, exact input-byte readback and Neil Mitchell ZIP metadata verified."
+    },
+    "translations": "PASS: 234 source keys across 10 complete installer languages",
+    "versionedBuild": "OutputDirectory relative path now resolves from PowerShell location rather than process working directory; verified after change."
+  },
+  "unchangedManualPatchY": {
+    "release": "https://github.com/CRSD-Lau/Lau-Setup/releases/tag/payload-3.1.0",
+    "status": "PUBLIC_GITHUB_DIGEST_AND_MANIFEST_MATCH",
+    "packages": [
+      {
+        "name": "Patch-Y-3.1.0-HD-New-Spells.zip",
+        "bytes": 248388219,
+        "sha256": "2dae6b36a955feaaca1c98f8e47624dca5d0200c8e2f00dc8eb34b38ec588324"
+      },
+      {
+        "name": "Patch-Y-3.1.0-HD-Original-Spells.zip",
+        "bytes": 47706833,
+        "sha256": "1fb85b53bfaf2cc09c591498b1477a9edb59ae688c9b5d69fc089378c072ef08"
+      },
+      {
+        "name": "Patch-Y-3.1.0-Non-HD.zip",
+        "bytes": 46754119,
+        "sha256": "915e073b50a2cfab41fd587f5a36df1e98b809cc82346c48da71a331d57729e7"
+      }
+    ],
+    "manifestSha256": "b201eeef105e799ece0f17541446a6e5fdec2f5d400bc081b566003f4b26dba8",
+    "checksumsSha256": "a865e96800d8da817222aaa80ced44d76bb80f1088bb056afc20592591bbdead"
+  },
+  "publication": {
+    "status": "NOT_PUBLISHED",
+    "requirements": [
+      "Candidate-specific Wine 11.0 baseline preview gate passed. Do not claim Steam/Fedora support.",
+      "Merge reviewed candidate/version documentation.",
+      "Rebuild final artifacts from exact merged source, repeat normal-user Wine 11.0 baseline and Windows previews on exact release ZIP, verify final source/package hashes.",
+      "Read back public release downloads after publication; no new 3.1.0 game release or manual ZIP required."
+    ]
+  },
+  "limits": [
+    "Unsigned executable.",
+    "No test reproduced affected OneDrive or Fedora/Steam report.",
+    "No dedicated server overrides available; no new gameplay coverage claims.",
+    "No native-language human review or Portuguese asset support established.",
+    "Issue #53 asset candidate visually narrowed, not confirmed cast or installed game edition; no texture bytes changed.",
+    "Wine 9.0 and 11.0 runtime results apply to their separately hashed candidate packages. Final merged source package requires its own exact package validation. No affected-client gameplay or native-language certification."
+  ],
+  "rollback": "Public v1.5.1 still available. Preserve LauSetupBackups; use Restore previous install if a candidate install needs reversal, then reopen the previous installer. Existing game version remains 3.1.0."
+}

@@ -16,7 +16,7 @@ if($DiagnosticsOnly){
 }
 if($ClientLocaleOnly -or $CompatibilityOnly){
     if($FixtureDirectory){
-        $localeOutput=[IO.Path]::GetFullPath($FixtureDirectory)
+        $localeOutput=$ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($FixtureDirectory)
     }elseif($CompatibilityOnly){
         $localeOutput=Join-Path ([IO.Path]::GetTempPath()) ('lau-test-'+[Guid]::NewGuid().ToString('N').Substring(0,8))
     }else{
@@ -42,8 +42,9 @@ public static class SyntheticLocaleClient { public static void Main() {} }
     Write-Output "Evidence: $localeOutput"
     return
 }
-$source=if($ClientExecutable){[IO.Path]::GetFullPath($ClientExecutable)}elseif(Test-Path -LiteralPath "$project\build\source-index.json"){(Get-Content -LiteralPath "$project\build\source-index.json" -Raw|ConvertFrom-Json).sources.Executable}else{throw 'Pass -ClientExecutable with a WoW 3.3.5a build 12340 executable. Tests copy it into isolated fixtures.'}
-$output=Join-Path $project ('reports\tests-'+(Get-Date -Format 'yyyyMMdd-HHmmss'))
+$source=if($ClientExecutable){$ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($ClientExecutable)}elseif(Test-Path -LiteralPath "$project\build\source-index.json"){(Get-Content -LiteralPath "$project\build\source-index.json" -Raw|ConvertFrom-Json).sources.Executable}else{throw 'Pass -ClientExecutable with a WoW 3.3.5a build 12340 executable. Tests copy it into isolated fixtures.'}
+$output=if($FixtureDirectory){$ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($FixtureDirectory)}else{Join-Path $project ('reports\tests-'+(Get-Date -Format 'yyyyMMdd-HHmmss'))}
+if($FixtureDirectory -and (Test-Path -LiteralPath $output)){throw 'Select a new temporary fixture directory.'}
 $junctionRoot=Join-Path $project ('build\junction-'+[Guid]::NewGuid().ToString('N'))
 [IO.Directory]::CreateDirectory((Join-Path $junctionRoot 'target'))|Out-Null
 $env:LAU_TEST_JUNCTION=Join-Path $junctionRoot 'link'

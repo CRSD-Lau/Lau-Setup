@@ -18,8 +18,7 @@ were changed by this work. No DBC edits.
 | [#53 Golden ground texture](https://github.com/CRSD-Lau/Lau-Setup/issues/53) | The issue already contains a reference screenshot. Its asset URL is preserved below; no replacement screenshot is required merely to restate the report. | Spell/effect name or reproducible encounter/cast, server/realm and installed patch/visual edition. These identify the model and texture before any sharpening. |
 
 The existing [golden-effect screenshot](https://github.com/user-attachments/assets/a31d4815-53e9-4a3d-ae62-e21b80ea17ee)
-could not be rendered by the review's web image reader. Its pixels have not been
-used to identify the spell. Do not infer that it is Consecration from color alone.
+was directly downloaded and rendered on December 23 (546 × 372 pixels). The gold runic outer ring and crack-like interior are visually consistent with the committed Consecration candidate `patch-y/raid-release/assets/Spells/LauPersonalConsecration/HolyGround.blp` (decoded 256 × 256 RGBA; SHA-256 `167848bb36cc9889e707d15e3b45afdc167e57c98b7bd106bb977a12d3085571`). The raid release specification maps `SpellVisualEffectName` 2542 to `Spells\LauPersonalConsecration\Consecration.mdx` at scale 1.0. This is a candidate asset narrowed by the pattern, not a confirmed match for the reported cast/build. The model, texture, and effect radius remain unchanged; confirm the triggering spell and installed edition before sharpening.
 
 ## What the source files establish
 
