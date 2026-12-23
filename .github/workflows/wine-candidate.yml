@@ -75,7 +75,7 @@ jobs:
   runtime:
     needs: build
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 30
     steps:
       - name: Use repository source bytes on both runners
         run: git config --global core.autocrlf false
@@ -100,13 +100,25 @@ jobs:
           TRANSLATIONS_SHA: ${{ needs.build.outputs.translations }}
         run: |
           printf '%s  %s\n' "$EXE_SHA" dist/universal-1.2.0/LauSetup.exe "$ZIP_SHA" dist/universal-1.2.0/LauSetup.zip "$PROBE_SHA" build/LocalizationTests.exe "$TRANSLATIONS_SHA" app/translations.json | sha256sum -c -
-      - name: Install official Wine and desktop-test packages
+      - name: Install official WineHQ 11.0 baseline and desktop-test packages
         shell: bash
         run: |
+          set -euo pipefail
+          # Ephemeral GitHub-hosted runner only. APT verifies repository
+          # signatures and package checksums with a scoped key.
           sudo dpkg --add-architecture i386
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends wine wine64 wine32:i386 xvfb xauth x11-utils fonts-noto-cjk fonts-liberation
+          wine_key="$RUNNER_TEMP/winehq-archive.key"
+          curl --fail --location --silent --show-error --proto '=https' --connect-timeout 20 --max-time 120 --retry 1 --output "$wine_key" https://dl.winehq.org/wine-builds/winehq.key
+          gpg --batch --show-keys "$wine_key"
+          sudo install -d -m 0755 /etc/apt/keyrings
+          gpg --batch --dearmor --output "$RUNNER_TEMP/winehq-archive.gpg" "$wine_key"
+          sudo install -m 0644 "$RUNNER_TEMP/winehq-archive.gpg" /etc/apt/keyrings/winehq-archive.gpg
+          echo 'deb [arch=amd64,i386 signed-by=/etc/apt/keyrings/winehq-archive.gpg] https://dl.winehq.org/wine-builds/ubuntu/ noble main' | sudo tee /etc/apt/sources.list.d/lau-winehq-noble.list
+          sudo apt-get -o Acquire::Retries=1 -o Acquire::http::Timeout=60 -o Acquire::https::Timeout=60 -o APT::Update::Error-Mode=any update
+          apt-cache policy winehq-stable
+          sudo apt-get -o Acquire::Retries=1 -o Acquire::http::Timeout=60 -o Acquire::https::Timeout=60 install -y --no-install-recommends winehq-stable=11.0.0.0~noble-1 xvfb xauth x11-utils fonts-noto-cjk fonts-liberation
           wine --version
+          test "$(wine --version)" = 'wine-11.0'
       - name: Run isolated normal-user packaged Wine previews and preference tests
         shell: bash
         run: |
@@ -135,3 +147,10 @@ jobs:
           grep -F '"DisplayName"="Wine Mono Runtime"' "$WINEPREFIX/system.reg"
           grep -F '"DisplayVersion"="10.4.1"' "$WINEPREFIX/system.reg"
           python3 tools/test_universal_wine.py
+      - name: Retain exact validated installer ZIP for one day
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: lau-wine-baseline-${{ github.run_id }}-${{ github.run_attempt }}
+          path: dist/universal-1.2.0/LauSetup.zip
+          if-no-files-found: error
+          retention-days: 1

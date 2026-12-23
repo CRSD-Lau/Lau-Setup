@@ -6,7 +6,7 @@
   "gameVersion": "3.1.0",
   "date": "2026-12-23",
   "sourceBase": "a14395ff9b375efb28a6f4e10eb52d451d1becab",
-  "status": "UNPUBLISHED_CANDIDATE_WINDOWS_AND_PORTABLE_CHECKS_PASS_WINE_RUNTIME_PENDING",
+  "status": "UNPUBLISHED_CANDIDATE_WINDOWS_AND_WINE_9_PREVIEWS_PASS_WINE_11_BASELINE_PENDING",
   "scope": "Installer-only; game catalog byte identities and paths unchanged, only InstallerVersion differs. No new DBC/MPQ/model/texture/game assets.",
   "windows": {
     "status": "PASS",
@@ -48,12 +48,53 @@
       "skip": "Optional StormLib archive integration; unchanged game payload; this is not a new archive proof."
     },
     "wineHost": {
-      "previousMergedSource": "34e155529f2e01f942f7b32a6508a47f9608e91f",
       "status": "PASS",
       "run": 25,
-      "url": "https://github.com/CRSD-Lau/Lau-Setup/actions/runs/50820999043"
+      "url": "https://github.com/CRSD-Lau/Lau-Setup/actions/runs/51379919331",
+      "sourceHead": "0a86f4f29f36a43f6ad852b8f6bfece2beb0fbdf"
     },
-    "wineRuntime": "Pending normal-user packaged launcher / approved Wine baseline validation; Docker engine unavailable, WSL not accessible. Prior 1.5.0 runtime result is not proof for this candidate."
+    "wineRuntime": {
+      "status": "PASS_ON_WINE_9_BASELINE_11_PENDING",
+      "url": "https://github.com/CRSD-Lau/Lau-Setup/actions/runs/51379919366",
+      "runtimeJob": "https://github.com/CRSD-Lau/Lau-Setup/actions/runs/51379919366/job/158746973417",
+      "sourceHead": "0a86f4f29f36a43f6ad852b8f6bfece2beb0fbdf",
+      "testedMergeCommit": "06bc50c56bc2bbb3a008ce3f1540b38084bcb162",
+      "completedUtc": "2026-12-23T16:43:06Z",
+      "platform": "Ubuntu 24.04 normal user with isolated 64-bit Wine prefix, Xvfb and documented fonts",
+      "wine": "wine-9.0 (Ubuntu 9.0~repack-4build3)",
+      "mono": "10.4.1",
+      "monoMsiSha256": "071f4b2887e1c97a11d791ff3d65be9429eed6dec4c2708888bfd546ba358e23",
+      "monoRegistryVerified": true,
+      "exactTransferSha256Verified": true,
+      "ciExecutableSha256": "3113a941a6ff9f0de46e39912f2212bd8159ccef0345eb2902936a776edc7826",
+      "ciZipSha256": "4b4008dcbeb98a8c4f1ddb3f59543c8d61386a0aa273314f65dbc6e190caf4bc",
+      "ciLocalizationProbeSha256": "09ca311b9eba5c265217b271572b388e67ec74c4294b921294a265b1527f1903",
+      "previewStates": 21,
+      "cases": [
+        "en-US",
+        "de-DE",
+        "pt-BR",
+        "zh-TW",
+        "ko-KR",
+        "override-fr-FR",
+        "auto-pt-BR"
+      ],
+      "states": [
+        "initial",
+        "ready",
+        "busy"
+      ],
+      "normalUser": true,
+      "realWindowCapture": true,
+      "textOverflow": 0,
+      "cjkFontVerified": true,
+      "savedPreferenceUnchanged": true,
+      "localizationFixture": "PASS",
+      "successMarker": "NORMAL_USER_UNIVERSAL_WINE_PREVIEW_PASS",
+      "scope": "Existing launcher calls real installer preview mode. Validates compatibility warnings and localization; no actual game transaction or Fedora/Steam certification. CI package hashes differ from the separately built Windows test package.",
+      "baseline": "Wine 11.0 / Mono 10.4.1 is the documented tested baseline; candidate-specific validation still pending.",
+      "temporaryTransferCache": "Unique run cache 12639630741 (178066 bytes) removed after successful validation; absence verified."
+    }
   },
   "candidatePackage": {
     "executable": {
@@ -97,7 +138,7 @@
   "publication": {
     "status": "NOT_PUBLISHED",
     "requirements": [
-      "Validate the packaged launcher in a supported isolated normal-user Wine environment; do not claim Steam or Fedora support.",
+      "Complete exact packaged launcher normal-user Wine 11.0 / Mono 10.4.1 baseline validation; Wine 9.0 warning-path previews passed. Do not claim Steam/Fedora support.",
       "Merge reviewed candidate/version documentation and mark published only after confirming it is ready.",
       "Rebuild final artifacts from the exact merged source and verify final hashes. Read back public downloads after publication; no new 3.1.0 game release or manual ZIP required."
     ]
@@ -107,7 +148,8 @@
     "No test reproduced affected OneDrive or Fedora/Steam report.",
     "No dedicated server overrides available; no new gameplay coverage claims.",
     "No native-language human review or Portuguese asset support established.",
-    "Issue #53 asset candidate visually narrowed, not confirmed cast or installed game edition; no texture bytes changed."
+    "Issue #53 asset candidate visually narrowed, not confirmed cast or installed game edition; no texture bytes changed.",
+    "Wine 9.0 runtime proof is genuine but cannot substitute for the Wine 11.0 documented baseline; CI-specific package hashes must not be attributed to the separate local build."
   ],
   "rollback": "Public v1.5.1 still available. Preserve LauSetupBackups; use Restore previous install if a candidate install needs reversal, then reopen the previous installer. Existing game version remains 3.1.0."
 }
