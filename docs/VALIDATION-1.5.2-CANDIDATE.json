@@ -1,0 +1,113 @@
+{
+  "Author": "Neil Mitchell",
+  "Creator": "Neil Mitchell",
+  "LastModifiedBy": "Neil Mitchell",
+  "installerVersion": "1.5.2",
+  "gameVersion": "3.1.0",
+  "date": "2026-12-23",
+  "sourceBase": "a14395ff9b375efb28a6f4e10eb52d451d1becab",
+  "status": "UNPUBLISHED_CANDIDATE_WINDOWS_AND_PORTABLE_CHECKS_PASS_WINE_RUNTIME_PENDING",
+  "scope": "Installer-only; game catalog byte identities and paths unchanged, only InstallerVersion differs. No new DBC/MPQ/model/texture/game assets.",
+  "windows": {
+    "status": "PASS",
+    "installerCases": 94,
+    "fixture": {
+      "source": "Fresh download of released catalog-pinned WoW 3.3.5a build 12340 executable; verified and copied, never executed",
+      "bytes": 7705600,
+      "sha256": "4218fef354f875d1d27aae9cc6a93c75aaadaa1f0beea1204172793cd39e0505"
+    },
+    "fixtureReportSha256": "ba1173f1514ff8eee82ee09852a539fe2af1ce82f7ff62cd341fa8cae129beee",
+    "previews": {
+      "status": "PASS",
+      "count": 50,
+      "languages": 10,
+      "textOverflow": 0,
+      "preferenceUnchanged": true,
+      "reportSha256": "cf3cde2b68e85f8bdacf7c2d63c9e64ccf7e6538a4d443a0e349c02c56242009"
+    },
+    "focusedCi": {
+      "status": "PASS",
+      "groups": 12,
+      "url": "https://github.com/CRSD-Lau/Lau-Setup/actions/runs/51376042341"
+    },
+    "clientData": "Disposable transaction and synthetic preview fixtures only; no live game/client/account state touched.",
+    "relativeFixtureDirectory": {
+      "status": "PASS",
+      "groups": 5,
+      "detail": "Relative fixture path resolves from the PowerShell working location even when the caller is outside the repository."
+    }
+  },
+  "python": {
+    "platformNeutral": {
+      "status": "PASS",
+      "run": 97,
+      "passed": 96,
+      "skipped": 1,
+      "failures": 0,
+      "errors": 0,
+      "skip": "Optional StormLib archive integration; unchanged game payload; this is not a new archive proof."
+    },
+    "wineHost": {
+      "previousMergedSource": "34e155529f2e01f942f7b32a6508a47f9608e91f",
+      "status": "PASS",
+      "run": 25,
+      "url": "https://github.com/CRSD-Lau/Lau-Setup/actions/runs/50820999043"
+    },
+    "wineRuntime": "Pending normal-user packaged launcher / approved Wine baseline validation; Docker engine unavailable, WSL not accessible. Prior 1.5.0 runtime result is not proof for this candidate."
+  },
+  "candidatePackage": {
+    "executable": {
+      "bytes": 612864,
+      "sha256": "699ad5a7ef50c737eb983e9699ffdd3581fbf19322dad378bd6dd53fe7d1e58d",
+      "fileVersion": "1.5.2.0",
+      "product": "Lau Setup",
+      "creator": "Neil Mitchell"
+    },
+    "zip": {
+      "bytes": 920996,
+      "sha256": "7b36178cdc800a150209c8b6f404995fc40f010bd687e4b3dbdf0d9b41825665",
+      "layout": "Five required entries only, exact input-byte readback and Neil Mitchell ZIP metadata verified."
+    },
+    "translations": "PASS: 234 source keys across 10 complete installer languages",
+    "versionedBuild": "OutputDirectory relative path now resolves from PowerShell location rather than process working directory; verified after change."
+  },
+  "unchangedManualPatchY": {
+    "release": "https://github.com/CRSD-Lau/Lau-Setup/releases/tag/payload-3.1.0",
+    "status": "PUBLIC_GITHUB_DIGEST_AND_MANIFEST_MATCH",
+    "packages": [
+      {
+        "name": "Patch-Y-3.1.0-HD-New-Spells.zip",
+        "bytes": 248388219,
+        "sha256": "2dae6b36a955feaaca1c98f8e47624dca5d0200c8e2f00dc8eb34b38ec588324"
+      },
+      {
+        "name": "Patch-Y-3.1.0-HD-Original-Spells.zip",
+        "bytes": 47706833,
+        "sha256": "1fb85b53bfaf2cc09c591498b1477a9edb59ae688c9b5d69fc089378c072ef08"
+      },
+      {
+        "name": "Patch-Y-3.1.0-Non-HD.zip",
+        "bytes": 46754119,
+        "sha256": "915e073b50a2cfab41fd587f5a36df1e98b809cc82346c48da71a331d57729e7"
+      }
+    ],
+    "manifestSha256": "b201eeef105e799ece0f17541446a6e5fdec2f5d400bc081b566003f4b26dba8",
+    "checksumsSha256": "a865e96800d8da817222aaa80ced44d76bb80f1088bb056afc20592591bbdead"
+  },
+  "publication": {
+    "status": "NOT_PUBLISHED",
+    "requirements": [
+      "Validate the packaged launcher in a supported isolated normal-user Wine environment; do not claim Steam or Fedora support.",
+      "Merge reviewed candidate/version documentation and mark published only after confirming it is ready.",
+      "Rebuild final artifacts from the exact merged source and verify final hashes. Read back public downloads after publication; no new 3.1.0 game release or manual ZIP required."
+    ]
+  },
+  "limits": [
+    "Unsigned executable.",
+    "No test reproduced affected OneDrive or Fedora/Steam report.",
+    "No dedicated server overrides available; no new gameplay coverage claims.",
+    "No native-language human review or Portuguese asset support established.",
+    "Issue #53 asset candidate visually narrowed, not confirmed cast or installed game edition; no texture bytes changed."
+  ],
+  "rollback": "Public v1.5.1 still available. Preserve LauSetupBackups; use Restore previous install if a candidate install needs reversal, then reopen the previous installer. Existing game version remains 3.1.0."
+}

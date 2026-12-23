@@ -9,7 +9,7 @@ if($Release) {
     if(-not $data.PublicReady){throw 'Release catalog has not passed publication verification.'}
     foreach($asset in $data.Assets.PSObject.Properties.Value){foreach($part in $asset.Parts){if(-not $part.Url){throw 'Public asset URL is missing.'}}}
 }
-$dist=if($OutputDirectory){[IO.Path]::GetFullPath($OutputDirectory)}else{Join-Path $project 'dist'}
+$dist=if($OutputDirectory){$ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($OutputDirectory)}else{Join-Path $project 'dist'}
 [IO.Directory]::CreateDirectory($dist)|Out-Null
 $app=Join-Path $project 'app'
 $buildArgs=@('/nologo','/target:winexe','/platform:anycpu','/optimize+','/warn:4',"/out:$dist\LauSetup.exe","/win32manifest:$app\App.manifest","/resource:$catalog,LauSetup.Catalog.json",'/reference:System.dll','/reference:System.Core.dll','/reference:System.Drawing.dll','/reference:System.Windows.Forms.dll','/reference:System.Web.Extensions.dll',"$app\AssemblyInfo.cs","$app\Core.cs","$app\MpqScan.cs","$app\MapAddons.cs","$app\Downloader.cs","$app\Main.cs")

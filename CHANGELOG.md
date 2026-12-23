@@ -1,11 +1,16 @@
-# Unreleased installer changes
+# Lau Setup 1.5.2 candidate · Game 3.1.0
 
 <!-- Author: Neil Mitchell | Creator: Neil Mitchell | Last Modified By: Neil Mitchell -->
 
+- Preserve validated Wine prefix selection and reject ambiguous Steam prefix fallback; Steam/Proton remains unverified.
+- Copy privacy-safe preparation/plan/install/restore failure stage, exception category, HRESULT and network status.
+- Add free Windows CI for synthetic compatibility tests and fix relative build/test path resolution.
 - Add catalog-driven Patch-Y server selection, review and reversible profile changes. Only Generic / Other is available until a dedicated payload is verified.
 - Check Windows backup and restore paths before installing and shorten new transaction folder names. Older backups retain their existing layout.
 - Resolve an explicit `localeUI` before `locale` during client inspection. Require the selected language's existing files and catalog mapping. Preserve Config.wtf and its server-language setting. Reject malformed or duplicate declarations instead of silently inferring another language.
 - Add isolated locale inspection tests with a generated inert executable fixture. Portuguese translation and alternate executable compatibility still require the package evidence and acceptance tracked in issue 14. No DBC edits or payload changes.
+
+- See [1.5.2 candidate validation](docs/RELEASE-1.5.2-CANDIDATE.md): 94/94 Windows regression tests, 50/50 Windows packaged previews and 97 platform-neutral Python tests (one optional skip); packaged Wine runtime validation pending. No public release.
 
 # Lau Setup 1.5.1 · Game 3.1.0
 
