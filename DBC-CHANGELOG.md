@@ -6,7 +6,7 @@ Track client DBC edits separately from model, texture and installer changes. Gam
 
 > **First time installing?** Use [Start here](START-HERE.txt); this changelog records data changes and evidence.
 
-## Setup 1.5.2 candidate — installer compatibility and diagnostics
+## Setup 1.5.2 — installer compatibility and diagnostics
 
 No DBC edits. MPQ, model, texture, map, loading-screen and game-payload bytes remain 3.1.0. New installer source changes preserve validated Wine prefix selection, make diagnostics more actionable, guard long backup paths, resolve explicit client UI locale and support catalog-pinned server profiles. Only Generic / Other is available without validated dedicated game assets. No live gameplay compatibility claim. See [client locale detection](docs/CLIENT-LOCALE-DETECTION.md) and [candidate validation](docs/RELEASE-1.5.2-CANDIDATE.md).
 

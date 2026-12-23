@@ -1,4 +1,4 @@
-# Lau Setup 1.5.2 candidate · Game 3.1.0
+# Lau Setup 1.5.2 · Game 3.1.0
 
 <!-- Author: Neil Mitchell | Creator: Neil Mitchell | Last Modified By: Neil Mitchell -->
 
@@ -10,7 +10,7 @@
 - Resolve an explicit `localeUI` before `locale` during client inspection. Require the selected language's existing files and catalog mapping. Preserve Config.wtf and its server-language setting. Reject malformed or duplicate declarations instead of silently inferring another language.
 - Add isolated locale inspection tests with a generated inert executable fixture. Portuguese translation and alternate executable compatibility still require the package evidence and acceptance tracked in issue 14. No DBC edits or payload changes.
 
-- See [1.5.2 candidate validation](docs/RELEASE-1.5.2-CANDIDATE.md): 94/94 Windows regression tests, 50/50 Windows packaged previews and 97 platform-neutral Python tests (one optional skip); 21/21 packaged Wine 9.0 / Mono 10.4.1 previews and language preference checks passed; candidate Wine 11.0 baseline remains pending. No public release.
+- See [1.5.2 candidate validation](docs/RELEASE-1.5.2-CANDIDATE.md): 94/94 Windows regression tests, 50/50 Windows packaged previews and 97 platform-neutral Python tests (one optional skip); 21/21 packaged Wine 9.0 / Mono 10.4.1 previews and language preference checks passed; 21/21 packaged Wine 11.0 / Mono 10.4.1 candidate baseline previews also passed. See [release notes](docs/RELEASE-1.5.2.md).
 
 # Lau Setup 1.5.1 · Game 3.1.0
 

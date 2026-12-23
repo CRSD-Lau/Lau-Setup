@@ -6,7 +6,7 @@
   "gameVersion": "3.1.0",
   "date": "2026-12-23",
   "sourceBase": "a14395ff9b375efb28a6f4e10eb52d451d1becab",
-  "status": "UNPUBLISHED_CANDIDATE_WINDOWS_AND_WINE_9_PREVIEWS_PASS_WINE_11_BASELINE_PENDING",
+  "status": "UNPUBLISHED_CANDIDATE_WINDOWS_AND_WINE_9_AND_11_RUNTIME_PREVIEWS_PASS",
   "scope": "Installer-only; game catalog byte identities and paths unchanged, only InstallerVersion differs. No new DBC/MPQ/model/texture/game assets.",
   "windows": {
     "status": "PASS",
@@ -35,6 +35,15 @@
       "status": "PASS",
       "groups": 5,
       "detail": "Relative fixture path resolves from the PowerShell working location even when the caller is outside the repository."
+    },
+    "ciTestedZipPreviews": {
+      "status": "PASS",
+      "candidateZipSha256": "2ca3efe81294c2734f909292cd881bb99acd03ac0971bdf21ea2f2a13f987b7f",
+      "count": 50,
+      "languages": 10,
+      "textOverflow": 0,
+      "preferenceUnchanged": true,
+      "reportSha256": "cf3cde2b68e85f8bdacf7c2d63c9e64ccf7e6538a4d443a0e349c02c56242009"
     }
   },
   "python": {
@@ -54,7 +63,7 @@
       "sourceHead": "0a86f4f29f36a43f6ad852b8f6bfece2beb0fbdf"
     },
     "wineRuntime": {
-      "status": "PASS_ON_WINE_9_BASELINE_11_PENDING",
+      "status": "PASS_ON_WINE_9_COMPATIBILITY_WARNING_PATH",
       "url": "https://github.com/CRSD-Lau/Lau-Setup/actions/runs/51379919366",
       "runtimeJob": "https://github.com/CRSD-Lau/Lau-Setup/actions/runs/51379919366/job/158746973417",
       "sourceHead": "0a86f4f29f36a43f6ad852b8f6bfece2beb0fbdf",
@@ -92,8 +101,47 @@
       "localizationFixture": "PASS",
       "successMarker": "NORMAL_USER_UNIVERSAL_WINE_PREVIEW_PASS",
       "scope": "Existing launcher calls real installer preview mode. Validates compatibility warnings and localization; no actual game transaction or Fedora/Steam certification. CI package hashes differ from the separately built Windows test package.",
-      "baseline": "Wine 11.0 / Mono 10.4.1 is the documented tested baseline; candidate-specific validation still pending.",
+      "baseline": "Separate candidate-specific Wine 11.0 / Mono 10.4.1 baseline also passed (wineBaselineRuntime below).",
       "temporaryTransferCache": "Unique run cache 12639630741 (178066 bytes) removed after successful validation; absence verified."
+    },
+    "wineBaselineRuntime": {
+      "status": "PASS",
+      "url": "https://github.com/CRSD-Lau/Lau-Setup/actions/runs/51388849422",
+      "runtimeJob": "https://github.com/CRSD-Lau/Lau-Setup/actions/runs/51388849422/job/158778086286",
+      "sourceHead": "fb99f395150de000453c2de8b4cee21d6f01703b",
+      "testedMergeCommit": "0d40b216f1766e2e1f82abf3ec2124409961b017",
+      "completedUtc": "2026-12-23T17:05:28Z",
+      "platform": "Ubuntu 24.04 GitHub-hosted runner; isolated normal-user 64-bit Wine prefix; Xvfb real-window capture; documented fonts",
+      "wine": "11.0 (official signed WineHQ Noble package winehq-stable=11.0.0.0~noble-1)",
+      "mono": "10.4.1",
+      "monoRegistryVerified": true,
+      "monoMsiSha256": "071f4b2887e1c97a11d791ff3d65be9429eed6dec4c2708888bfd546ba358e23",
+      "exactTransferSha256Verified": true,
+      "ciExecutable": {
+        "bytes": 610816,
+        "sha256": "b14f29a1bff9d55cb1473d97ea01e553065ff9805c7edaf401a639488c62315a",
+        "authenticode": "NotSigned",
+        "fileVersion": "1.5.2.0",
+        "creator": "Neil Mitchell"
+      },
+      "ciZip": {
+        "bytes": 916262,
+        "sha256": "2ca3efe81294c2734f909292cd881bb99acd03ac0971bdf21ea2f2a13f987b7f",
+        "sourceReadback": "PASS: complete ZIP allowlist, entry metadata, shell mode, EXE and all four canonical source blobs."
+      },
+      "ciLocalizationProbeSha256": "bfcfbf33d9293d1292b28c8a41965896d599f3d049060056419c0a360214f441",
+      "previewStates": 21,
+      "normalUser": true,
+      "realWindowCapture": true,
+      "textOverflow": 0,
+      "cjkFontVerified": true,
+      "savedPreferenceUnchanged": true,
+      "localizationFixture": "PASS",
+      "successMarker": "NORMAL_USER_UNIVERSAL_WINE_PREVIEW_PASS",
+      "artifactDownloadedAndVerified": true,
+      "artifactId": 17685873240,
+      "temporaryTransferCache": "Unique run cache ID 12641953527 (178054 bytes) removed after validation; absence verified.",
+      "scope": "Packaged launcher previews, language persistence, and host checks only; no game transaction or field-report reproduction."
     }
   },
   "candidatePackage": {
@@ -138,9 +186,10 @@
   "publication": {
     "status": "NOT_PUBLISHED",
     "requirements": [
-      "Complete exact packaged launcher normal-user Wine 11.0 / Mono 10.4.1 baseline validation; Wine 9.0 warning-path previews passed. Do not claim Steam/Fedora support.",
-      "Merge reviewed candidate/version documentation and mark published only after confirming it is ready.",
-      "Rebuild final artifacts from the exact merged source and verify final hashes. Read back public downloads after publication; no new 3.1.0 game release or manual ZIP required."
+      "Candidate-specific Wine 11.0 baseline preview gate passed. Do not claim Steam/Fedora support.",
+      "Merge reviewed candidate/version documentation.",
+      "Rebuild final artifacts from exact merged source, repeat normal-user Wine 11.0 baseline and Windows previews on exact release ZIP, verify final source/package hashes.",
+      "Read back public release downloads after publication; no new 3.1.0 game release or manual ZIP required."
     ]
   },
   "limits": [
@@ -149,7 +198,7 @@
     "No dedicated server overrides available; no new gameplay coverage claims.",
     "No native-language human review or Portuguese asset support established.",
     "Issue #53 asset candidate visually narrowed, not confirmed cast or installed game edition; no texture bytes changed.",
-    "Wine 9.0 runtime proof is genuine but cannot substitute for the Wine 11.0 documented baseline; CI-specific package hashes must not be attributed to the separate local build."
+    "Wine 9.0 and 11.0 runtime results apply to their separately hashed candidate packages. Final merged source package requires its own exact package validation. No affected-client gameplay or native-language certification."
   ],
   "rollback": "Public v1.5.1 still available. Preserve LauSetupBackups; use Restore previous install if a candidate install needs reversal, then reopen the previous installer. Existing game version remains 3.1.0."
 }

@@ -54,6 +54,6 @@ Neil accepted the 77 new loading backgrounds at 16:9 and confirmed the Caverns
 map correction. Targeted in-game confirmation remains for restored Halion marks,
 HD without new spells and SD visuals. The eight original loading backgrounds
 were intentionally retained. The new art is 1672x940 or 1672x941, not native 4K.
-See docs/RELEASE-1.5.2-CANDIDATE.md and DBC-CHANGELOG.md for exact changes and evidence.
+See docs/RELEASE-1.5.2.md and DBC-CHANGELOG.md for exact changes and evidence.
 Credits: Neil Mitchell / Lau / Lausudo for Lau edits and integration; Suppository and the listed source contributors for adopted visuals; Andre for the Halion restoration.
 Author / Creator / Last Modified By: Neil Mitchell

@@ -34,7 +34,7 @@ ADDITIONS = [
     'tools/build_loading_release.py', 'tools/loading_release_codec.py', 'tools/stage_loading_catalog.py',
     'docs/LOADING-HD16X9-PACK.md', 'docs/RELEASE-1.5.0.md', 'docs/DISCORD-1.5.0.md',
     'docs/dbc/loading-3.1.0.json', 'docs/VALIDATION-1.5.0.json', 'docs/RELEASE-1.5.1.md', 'docs/VALIDATION-1.5.1.json',
-    'docs/RELEASE-1.5.2-CANDIDATE.md', 'docs/VALIDATION-1.5.2-CANDIDATE.json',
+    'docs/RELEASE-1.5.2.md', 'docs/RELEASE-1.5.2-CANDIDATE.md', 'docs/VALIDATION-1.5.2-CANDIDATE.json',
     '.github/workflows/installer-compatibility.yml', '.github/workflows/wine-host.yml', '.github/workflows/wine-candidate.yml',
     'tools/prepare_translation_review.py', 'tests/test_prepare_translation_review.py',
     '.github/PULL_REQUEST_TEMPLATE.md', '.github/workflows/patch-y-source.yml',

@@ -2,6 +2,7 @@
 name: Packaged installer Wine acceptance
 
 on:
+  workflow_dispatch:
   pull_request:
     paths:
       - 'app/**'
@@ -22,7 +23,10 @@ concurrency:
 
 jobs:
   build:
-    if: github.event.repository.private == false && github.event.pull_request.head.repo.full_name == github.repository && startsWith(github.head_ref, 'codex/installer-')
+    if: >-
+      github.event.repository.private == false &&
+      ((github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && startsWith(github.head_ref, 'codex/installer-')) ||
+       (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'))
     runs-on: windows-2025
     timeout-minutes: 10
     outputs:
@@ -50,6 +54,10 @@ jobs:
         id: hashes
         shell: pwsh
         run: |
+          Write-Output "Source commit $(git rev-parse HEAD)"
+          $tree = git rev-parse 'HEAD^{tree}'
+          if ($LASTEXITCODE -ne 0) { throw 'Source tree identity unavailable' }
+          Write-Output "Source tree $tree"
           $exe = (Get-FileHash dist/universal-1.2.0/LauSetup.exe -Algorithm SHA256).Hash.ToLower()
           $zip = (Get-FileHash dist/universal-1.2.0/LauSetup.zip -Algorithm SHA256).Hash.ToLower()
           $probe = (Get-FileHash build/LocalizationTests.exe -Algorithm SHA256).Hash.ToLower()
