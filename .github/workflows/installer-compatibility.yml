@@ -1,0 +1,33 @@
+# Author, Creator and Last Modified By: Neil Mitchell
+name: Installer compatibility
+on:
+  pull_request:
+    paths:
+      - 'app/**'
+      - 'tests/**'
+      - 'tools/test.ps1'
+      - '.github/workflows/installer-compatibility.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'app/**'
+      - 'tests/**'
+      - 'tools/test.ps1'
+      - '.github/workflows/installer-compatibility.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    if: github.event.repository.private == false
+    runs-on: windows-2025
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Run synthetic installer compatibility checks
+        shell: powershell
+        run: .\tools\test.ps1 -CompatibilityOnly -FixtureDirectory (Join-Path $env:RUNNER_TEMP 'lau-compatibility')

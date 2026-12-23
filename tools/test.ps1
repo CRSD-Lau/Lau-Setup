@@ -1,5 +1,5 @@
 # Author, Creator, Last Modified By: Neil Mitchell
-param([string]$ClientExecutable,[switch]$CompileOnly,[switch]$DiagnosticsOnly,[switch]$ClientLocaleOnly)
+param([string]$ClientExecutable,[switch]$CompileOnly,[switch]$DiagnosticsOnly,[switch]$ClientLocaleOnly,[switch]$CompatibilityOnly,[string]$FixtureDirectory)
 $ErrorActionPreference='Stop'
 $project=Split-Path -Parent $PSScriptRoot
 $compiler='C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe'
@@ -14,8 +14,16 @@ if($DiagnosticsOnly){
     if($LASTEXITCODE-ne 0){throw 'Focused diagnostic tests failed.'}
     return
 }
-if($ClientLocaleOnly){
-    $localeOutput=Join-Path $project ('reports\client-locales-'+(Get-Date -Format 'yyyyMMdd-HHmmss'))
+if($ClientLocaleOnly -or $CompatibilityOnly){
+    if($FixtureDirectory){
+        $localeOutput=[IO.Path]::GetFullPath($FixtureDirectory)
+    }elseif($CompatibilityOnly){
+        $localeOutput=Join-Path ([IO.Path]::GetTempPath()) ('lau-test-'+[Guid]::NewGuid().ToString('N').Substring(0,8))
+    }else{
+        $localeOutput=Join-Path $project ('reports\client-locales-'+(Get-Date -Format 'yyyyMMdd-HHmmss'))
+    }
+    if($CompatibilityOnly -and $localeOutput.Length -gt 70){throw 'Select a new short temporary folder (maximum 70 characters) with -FixtureDirectory for the Windows path fixtures.'}
+    if(Test-Path -LiteralPath $localeOutput){throw 'Select a new temporary fixture directory.'}
     [IO.Directory]::CreateDirectory($localeOutput)|Out-Null
     $fixtureSource=Join-Path $localeOutput 'SyntheticLocaleClient.cs'
     $fixtureExe=Join-Path $project 'build\SyntheticLocaleClient.exe'
@@ -28,8 +36,9 @@ public static class SyntheticLocaleClient { public static void Main() {} }
 '@ | Set-Content -LiteralPath $fixtureSource -Encoding utf8
     & $compiler /nologo /target:exe /platform:x86 "/out:$fixtureExe" $fixtureSource
     if($LASTEXITCODE-ne 0){throw 'Synthetic locale fixture build failed.'}
-    & "$project\build\Tests.exe" $localeOutput $fixtureExe --client-locales
-    if($LASTEXITCODE-ne 0){throw "Locale tests failed. Evidence: $localeOutput"}
+    $mode=if($CompatibilityOnly){'--compatibility'}else{'--client-locales'}
+    & "$project\build\Tests.exe" $localeOutput $fixtureExe $mode
+    if($LASTEXITCODE-ne 0){throw "Focused tests failed. Evidence: $localeOutput"}
     Write-Output "Evidence: $localeOutput"
     return
 }

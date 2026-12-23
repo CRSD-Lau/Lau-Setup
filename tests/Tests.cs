@@ -213,6 +213,40 @@ public static class Tests {
             Check(Transaction.Journals(f.Root).Contains(record),"Legacy transaction is undiscoverable");f.Tx().Restore(record);f.Original();
         });
     }
+    static void ServerProfileChecks() {
+            Test("Server profiles reject incomplete, unknown and reserved mappings",()=>{
+                var f=new Fixture();AddServerFixture(f);
+                Fails(()=>InstallPlan.Build(f.Client,f.Catalog,true,true,false,serverProfile:"unknown"),"unavailable");
+                f.Catalog.ServerProfiles.Add("generic","Unverified");
+                Fails(()=>f.Catalog.Validate(),"Invalid release catalog");
+                f.Catalog.ServerProfiles.Remove("generic");
+                f.Catalog.Assets.Remove("Y-server-fixture-Non-HD-Consecration-Off");
+                Fails(()=>f.Catalog.Validate(),"Missing release component");
+            });
+            Test("Server selection persists, repairs, switches both archives and rolls back all six editions",()=>{
+                foreach(bool hd in new[]{false,true})foreach(bool spells in hd?new[]{false,true}:new[]{false})foreach(bool cons in new[]{false,true}){
+                    var f=new Fixture("frFR",hd);AddServerFixture(f);var tx=f.Tx();
+                    var shared=f.Plan(spells,cons,false);
+                    Check(shared.ServerProfile=="generic"&&shared.PatchYAssetId=="Y-"+shared.Edition,"Default must be generic");
+                    var dedicated=InstallPlan.Build(f.Client,f.Catalog,spells,cons,false,serverProfile:"fixture");
+                    string id=dedicated.PatchYAssetId;
+                    Check(id=="Y-server-fixture-"+shared.Edition&&dedicated.Operations.Count(x=>x.AssetId==id)==2,"Wrong server pair");
+                    string first=tx.Install(dedicated,f.Files,CancellationToken.None);f.Installed(dedicated);
+                    Check(tx.ReadBackup(first).ServerProfile=="fixture"&&f.Plan(spells,cons,false).Operations.Count==0,"Repeat lost profile");
+                    string y=Path.Combine(f.Root,@"Data\patch-y.mpq");
+                    Put(y,"BROKEN Y");var repair=f.Plan(spells,cons,false);
+                    Check(repair.Operations.Single().AssetId==id,"Repair lost profile");
+                    string fix=tx.Install(repair,f.Files,CancellationToken.None);
+                    var back=InstallPlan.Build(f.Client,f.Catalog,spells,cons,false,serverProfile:"generic");
+                    Check(back.Operations.Count==2&&back.Operations.All(x=>x.AssetId==shared.PatchYAssetId),"Old override survived");
+                    string switched=tx.Install(back,f.Files,CancellationToken.None);
+                    Check(Transaction.InstalledServer(f.Root)=="generic"&&f.Plan(spells,cons,false).Operations.Count==0,"Switch lost generic");
+                    tx.Restore(switched);Check(Transaction.InstalledServer(f.Root)=="fixture","Restore lost profile");
+                    tx.Restore(fix);File.Copy(f.Files[id],y,true);
+                    tx.Restore(first);f.Original();Check(Transaction.InstalledServer(f.Root)=="generic","Stale profile");
+                }
+            });
+    }
     [STAThread] public static int Main(string[] args){
         if(args.Length==1&&args[0]=="--diagnostics"){DiagnosticsTests.Run();return 0;}
         if(args.Length==1&&args[0]=="--hold"){Thread.Sleep(20000);return 0;}
@@ -221,6 +255,10 @@ public static class Tests {
             if(args.Length==3&&args[2]=="--client-locales"){ClientLocaleChecks();Console.WriteLine("ALL PASS "+passed);return 0;}
             LongPathChecks();
             if(args.Length==3&&args[2]=="--long-paths"){Console.WriteLine("ALL PASS "+passed);return 0;}
+            if(args.Length==3&&args[2]=="--compatibility"){
+                Test("Privacy-safe failure diagnostics",()=>DiagnosticsTests.Run());
+                ClientLocaleChecks();ServerProfileChecks();Console.WriteLine("ALL PASS "+passed);return 0;
+            }
             Test("Privacy-safe failure diagnostics",()=>DiagnosticsTests.Run());
             ClientLocaleChecks();
             Application.EnableVisualStyles();Application.SetCompatibleTextRenderingDefault(false);
@@ -258,38 +296,7 @@ public static class Tests {
             Test("Install without prior patches and exact rollback",()=>{var f=new Fixture(originals:false);var p=f.Plan();string j=f.Tx().Install(p,f.Files,CancellationToken.None);f.Installed(p);f.Tx().Restore(j);f.Original();});
             Test("Repeat install is a no-op",()=>{var f=new Fixture();f.Tx().Install(f.Plan(),f.Files,CancellationToken.None);var p=f.Plan();Check(p.Operations.Count==0,"Repeated install changes files.");Check(f.Tx().Install(p,f.Files,CancellationToken.None)==null,"No-op created backup.");});
             Test("Edition switch and stacked rollback",()=>{var f=new Fixture();string first=f.Tx().Install(f.Plan(),f.Files,CancellationToken.None);var secondPlan=f.Plan(false,false);Check(secondPlan.Operations.Count==6,"Switch should change two Y, disable two S, and preserve two disabled copies.");string second=f.Tx().Install(secondPlan,f.Files,CancellationToken.None);f.Tx().Restore(second);Check(f.Plan().Operations.Count==0,"Previous edition not restored.");f.Tx().Restore(first);f.Original();});
-            Test("Server profiles reject incomplete, unknown and reserved mappings",()=>{
-                var f=new Fixture();AddServerFixture(f);
-                Fails(()=>InstallPlan.Build(f.Client,f.Catalog,true,true,false,serverProfile:"unknown"),"unavailable");
-                f.Catalog.ServerProfiles.Add("generic","Unverified");
-                Fails(()=>f.Catalog.Validate(),"Invalid release catalog");
-                f.Catalog.ServerProfiles.Remove("generic");
-                f.Catalog.Assets.Remove("Y-server-fixture-Non-HD-Consecration-Off");
-                Fails(()=>f.Catalog.Validate(),"Missing release component");
-            });
-            Test("Server selection persists, repairs, switches both archives and rolls back all six editions",()=>{
-                foreach(bool hd in new[]{false,true})foreach(bool spells in hd?new[]{false,true}:new[]{false})foreach(bool cons in new[]{false,true}){
-                    var f=new Fixture("frFR",hd);AddServerFixture(f);var tx=f.Tx();
-                    var shared=f.Plan(spells,cons,false);
-                    Check(shared.ServerProfile=="generic"&&shared.PatchYAssetId=="Y-"+shared.Edition,"Default must be generic");
-                    var dedicated=InstallPlan.Build(f.Client,f.Catalog,spells,cons,false,serverProfile:"fixture");
-                    string id=dedicated.PatchYAssetId;
-                    Check(id=="Y-server-fixture-"+shared.Edition&&dedicated.Operations.Count(x=>x.AssetId==id)==2,"Wrong server pair");
-                    string first=tx.Install(dedicated,f.Files,CancellationToken.None);f.Installed(dedicated);
-                    Check(tx.ReadBackup(first).ServerProfile=="fixture"&&f.Plan(spells,cons,false).Operations.Count==0,"Repeat lost profile");
-                    string y=Path.Combine(f.Root,@"Data\patch-y.mpq");
-                    Put(y,"BROKEN Y");var repair=f.Plan(spells,cons,false);
-                    Check(repair.Operations.Single().AssetId==id,"Repair lost profile");
-                    string fix=tx.Install(repair,f.Files,CancellationToken.None);
-                    var back=InstallPlan.Build(f.Client,f.Catalog,spells,cons,false,serverProfile:"generic");
-                    Check(back.Operations.Count==2&&back.Operations.All(x=>x.AssetId==shared.PatchYAssetId),"Old override survived");
-                    string switched=tx.Install(back,f.Files,CancellationToken.None);
-                    Check(Transaction.InstalledServer(f.Root)=="generic"&&f.Plan(spells,cons,false).Operations.Count==0,"Switch lost generic");
-                    tx.Restore(switched);Check(Transaction.InstalledServer(f.Root)=="fixture","Restore lost profile");
-                    tx.Restore(fix);File.Copy(f.Files[id],y,true);
-                    tx.Restore(first);f.Original();Check(Transaction.InstalledServer(f.Root)=="generic","Stale profile");
-                }
-            });
+            ServerProfileChecks();
             Test("Patch-S off preserves disabled files and exact rollback",()=>{foreach(var loc in new Fixture().Catalog.Locales){var f=new Fixture(loc);var p=f.Plan(false);string j=f.Tx().Install(p,f.Files,CancellationToken.None);f.Installed(p);foreach(var rel in new[]{@"Data\patch-s.mpq",@"Data\"+loc+@"\patch-"+loc+"-S.MPQ"})Check(Hash.FileHash(Path.Combine(f.Root,rel+".disabled"))==f.Before[rel],"Disabled S differs from original");Check(f.Plan(false).Operations.Count==0,"Off repeat was not a no-op");f.Tx().Restore(j);f.Original();}});
             Test("Disabled Patch-S collisions preserve old copy and use plain name",()=>{var f=new Fixture();string active=Path.Combine(f.Root,@"Data\patch-s.mpq"),disabled=active+".disabled";Put(disabled,"KEEP DIFFERENT DISABLED S");f.Before=f.Snapshot();string oldHash=Hash.FileHash(disabled),current=Hash.FileHash(active);string j=f.Tx().Install(f.Plan(false),f.Files,CancellationToken.None);Check(Hash.FileHash(disabled)==current,"Current S did not receive plain disabled name");Check(Hash.FileHash(disabled+"."+oldHash.Substring(0,12))==oldHash,"Old disabled copy lost");f.Tx().Restore(j);f.Original();var g=new Fixture();Directory.CreateDirectory(Path.Combine(g.Root,@"Data\patch-s.mpq.disabled"));Fails(()=>g.Plan(false),"directory");});
             Test("All three flags on then spells off with older locale disabled copy",()=>{foreach(var loc in new Fixture().Catalog.Locales){var f=new Fixture(loc);foreach(var rel in new[]{@"Data\patch-s.mpq",@"Data\"+loc+@"\patch-"+loc+"-S.MPQ"})Put(Path.Combine(f.Root,rel+".disabled"),"OLDER DISABLED "+rel);f.Before=f.Snapshot();string on=f.Tx().Install(f.Plan(true,true,true),f.Files,CancellationToken.None);var onState=f.Snapshot();string off=f.Tx().Install(f.Plan(false,true,true),f.Files,CancellationToken.None);foreach(var rel in new[]{@"Data\patch-s.mpq",@"Data\"+loc+@"\patch-"+loc+"-S.MPQ"}){Check(!File.Exists(Path.Combine(f.Root,rel)),"S still active");Check(Hash.FileHash(Path.Combine(f.Root,rel+".disabled"))==onState[rel],"Current S not at plain disabled path");string oldHash=f.Before[rel+".disabled"];Check(Directory.GetFiles(Path.Combine(f.Root,"LauSetupBackups"),"*",SearchOption.AllDirectories).Any(x=>Hash.FileHash(x)==oldHash),"Old disabled S not backed up");}Check(f.Plan(false,true,true).Operations.Count==0,"Repeat off not a no-op");string again=f.Tx().Install(f.Plan(true,true,true),f.Files,CancellationToken.None);string offAgain=f.Tx().Install(f.Plan(false,true,true),f.Files,CancellationToken.None);f.Tx().Restore(offAgain);f.Tx().Restore(again);f.Tx().Restore(off);Check(onState.OrderBy(x=>x.Key).SequenceEqual(f.Snapshot().OrderBy(x=>x.Key)),"On state not restored");f.Tx().Restore(on);f.Original();}});

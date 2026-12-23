@@ -6,6 +6,19 @@ Last Modified By: Neil Mitchell
 
 This handoff covers issues [#10](https://github.com/CRSD-Lau/Lau-Setup/issues/10), [#14](https://github.com/CRSD-Lau/Lau-Setup/issues/14), [#46](https://github.com/CRSD-Lau/Lau-Setup/issues/46), [#49](https://github.com/CRSD-Lau/Lau-Setup/issues/49) and [#50](https://github.com/CRSD-Lau/Lau-Setup/issues/50). Source inspection started at `5ed8522`. No game/client was accessed, no installer was run on a client, and no release or compatibility certification was made.
 
+## Automated Windows regression gate
+
+Run `tools/test.ps1 -CompatibilityOnly` in a Windows checkout. If TEMP is deeply
+nested, pass `-FixtureDirectory <new-short-temporary-path>` (maximum 70
+characters). CI uses a new runner-temporary folder independent of checkout depth.
+The focused mode
+uses one generated inert build-12340 x86 fixture (never launched), and exercises
+long paths and interruption/rollback, redacted failure diagnostics, client locale
+selection, and generic/dedicated catalog profile switching. The public-repository
+Windows CI runs this gate for installer and fixture changes, without using or
+downloading game assets, private files, releases or account data. Results do not
+replace real affected OneDrive, Fedora/Steam, or live gameplay acceptance.
+
 ## Project Reforged: #50
 
 The upstream [module/download page](https://projectreforged.github.io/wotlk/downloads/) and [current release page](https://projectreforged.github.io/wotlk/) were checked on December 21, 2026. The release page identifies v1.7.2. The module names overlap with Lau's files.
